@@ -568,6 +568,9 @@
   box-sizing: border-box;
   height: 66px;
   overflow: hidden;
+  /* 隐藏的勾选框要以本行定位：否则它会按外层滚动区摆在「没滚动时」的位置，
+     点中后段的行时浏览器为了让它可见，把整个面板滚到一片空白里 */
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -594,6 +597,8 @@
 /* 原生复选框只负责键盘和读屏，外观换成和多选删除一样的勾选圈 */
 .checkInput {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   margin: 0;
