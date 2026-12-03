@@ -544,11 +544,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  /* 轮次在卡片内自己滚动，选「最近 N 轮」时只在这里跳，不带动整个面板 */
-  max-height: min(56vh, 462px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-
+  /* 列表和面板共用一个滚动区：不在这里滚动，长列表由 ContextPanel.tsx 按窗口渲染 */
   > * {
     flex-shrink: 0;
   }

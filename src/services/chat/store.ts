@@ -8,7 +8,7 @@ import { UnsupportedImageError } from '../imageFormat.js'
 import { useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
-import { deleteRoundsFromSession } from './deleteRounds.js'
+import { deleteByScope, type DeleteScope } from './deleteRounds.js'
 import {
   compactionSystem,
   estimateNextRequest,
@@ -194,6 +194,24 @@ const getSession = (id: string) => {
 const getStreamController = (id: string) => {
   const streams = get().streaming
   return Object.hasOwn(streams, id) ? streams[id] : undefined
+}
+
+/**
+ * 这条会话是否还有真的在跑的流。已经中止、但收尾没跑到的残留不算：
+ * 顺手把它清掉，否则删除会被一句「正在生成回答」永久挡住。
+ */
+const hasLiveStream = (id: string) => {
+  const controller = getStreamController(id)
+  if (!controller) {
+    return false
+  }
+  if (!controller.signal.aborted) {
+    return true
+  }
+  set((state) => ({
+    streaming: Object.fromEntries(Object.entries(state.streaming).filter(([key]) => key !== id)),
+  }))
+  return false
 }
 
 const sameSummary = (a: SessionSummary, b: SessionSummary) =>
@@ -789,21 +807,24 @@ const removeSessionData = async (id: string): Promise<boolean> => {
 }
 
 /**
- * 按轮删除当前路径上的若干轮对话（提问 + 全部回答版本）。生成中不可删。
- * 上下文管理（排除、压缩、摘要）同步更新；保存后清理不再被引用的附件原件。
+ * 按选定的范围删除消息（只删一条回答 / 本轮 / 本轮及之后）。生成中不可删。
+ * 返回值说明失败原因，界面据此说人话，不再拿「正在生成」敷衍所有失败。
  */
-export const deleteRounds = (sessionId: string, userIds: readonly string[]): boolean => {
-  if (get().importingHistory || deletingSessions.has(sessionId) || getStreamController(sessionId)) {
-    return false
+export type DeleteOutcome = 'ok' | 'busy' | 'empty' | 'missing'
+
+export const deleteMessages = (sessionId: string, scope: DeleteScope): DeleteOutcome => {
+  if (get().importingHistory || deletingSessions.has(sessionId) || hasLiveStream(sessionId)) {
+    return 'busy'
   }
   const session = getSession(sessionId)
-  if (!session || userIds.length === 0) {
-    return false
+  if (!session) {
+    return 'missing'
   }
-  const { session: next, removedIds, fileIds } = deleteRoundsFromSession(session, userIds)
-  if (!removedIds.size) {
-    return false
+  const result = deleteByScope(session, scope)
+  if (!result || !result.removedIds.size) {
+    return 'empty'
   }
+  const { session: next, fileIds } = result
   updateSession(sessionId, () => next)
   set((state) => {
     if (!state.contextDebug[sessionId]) {
@@ -821,8 +842,12 @@ export const deleteRounds = (sessionId: string, userIds: readonly string[]): boo
       .then(() => db.deleteUnreferencedFiles(fileIds))
       .catch(db.reportStorageError('delete files'))
   }
-  return true
+  return 'ok'
 }
+
+/** 按轮删除：删掉提问和它的全部回答版本，后面的对话接回上一轮 */
+export const deleteRounds = (sessionId: string, userIds: readonly string[]): boolean =>
+  userIds.length > 0 && deleteMessages(sessionId, { kind: 'round', userIds }) === 'ok'
 
 export const stopReply = (sessionId: string) => getStreamController(sessionId)?.abort()
 

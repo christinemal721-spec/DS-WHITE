@@ -1,5 +1,13 @@
 import clsx from "clsx";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useExitGhost } from "../../utils/exitGhost.js";
 import { useTranslate } from "../../i18n/index.js";
 import { getVisibleMessages } from "../../services/chat/branches.js";
@@ -66,7 +74,7 @@ const WINDOW_FROM = 120;
 const OVERSCAN = 12;
 
 /** 压缩轮数的常用值 */
-const QUICK_COUNTS = [50, 100, 500, 800, 1000];
+const QUICK_COUNTS = [100, 500, 1000, 1500, 2000];
 /** 「最近 N 轮」的快捷范围，从大到小 */
 const RECENT_COUNTS = [20, 10, 5];
 /** 上下文窗口上限（DeepSeek 1M） */
@@ -131,45 +139,76 @@ export const ContextPanel = ({
   const [confirmingAuto, setConfirmingAuto] = useState(false);
 
   const allIds = useMemo(() => rounds.map(([user]) => user.id), [rounds]);
-  // 长列表按窗口渲染：记下滚动位置和列表在滚动区里的起点，只画看得见的那一段
+  // 长列表按窗口渲染：用两个矩形现算「列表上有多少落在面板可视区里」，
+  // 不依赖 scrollTop 属于谁——列表自己滚、还是面板滚，都算得对
   const listRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState({ top: 0, height: 900, listTop: 0 });
+  const [view, setView] = useState({ top: 0, height: 0 });
   const windowed = rounds.length > WINDOW_FROM;
+  const measure = useCallback(() => {
+    const box = scrollRef.current;
+    const list = listRef.current;
+    if (!box || !list) {
+      return;
+    }
+    const boxRect = box.getBoundingClientRect();
+    const listRect = list.getBoundingClientRect();
+    const visibleTop = Math.max(listRect.top, boxRect.top);
+    const visibleBottom = Math.min(listRect.bottom, boxRect.bottom);
+    // 行在列表内容里的坐标：列表自己滚过多少也要算进去
+    const top = visibleTop - listRect.top + list.scrollTop;
+    const height = Math.max(1, visibleBottom - visibleTop);
+    setView((prev) => (prev.top === top && prev.height === height ? prev : { top, height }));
+  }, []);
   useEffect(() => {
-    const box = listRef.current;
-    if (!box || !windowed) {
+    const box = scrollRef.current;
+    const list = listRef.current;
+    if (!box || !list || !windowed) {
       return;
     }
     let frame = 0;
-    const measure = () => {
-      frame = 0;
-      setView({
-        top: box.scrollTop,
-        height: box.clientHeight,
-        listTop: 0,
+    const schedule = () => {
+      if (frame) {
+        return;
+      }
+      // 排一帧再量：同一帧里多次滚动只量一次；执行完必须把 frame 清掉，否则永远不再排下一帧
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        measure();
       });
     };
-    const schedule = () => {
-      frame ||= requestAnimationFrame(measure);
-    };
-    measure();
+    schedule();
+    // 两个都监听：手机上滚面板，桌面上（或样式回退时）滚列表，都能收到
     box.addEventListener("scroll", schedule, { passive: true });
+    list.addEventListener("scroll", schedule, { passive: true });
     const observer = new ResizeObserver(schedule);
     observer.observe(box);
+    observer.observe(list);
     return () => {
       cancelAnimationFrame(frame);
       box.removeEventListener("scroll", schedule);
+      list.removeEventListener("scroll", schedule);
       observer.disconnect();
     };
-  }, [windowed]);
+  }, [measure, windowed]);
+  // 每次渲染后重量一次：帮助卡、压缩结果、轮次增减都会挪动列表，
+  // 只靠滚动和 resize 事件会量漏。值没变就不写 state，不会来回渲染
+  useLayoutEffect(() => {
+    if (windowed) {
+      measure();
+    }
+  });
+  // 还没量到高度时（首帧、面板刚展开）给一个保守的窗口，绝不出现空窗
+  const viewHeight = view.height > 0 ? view.height : 900;
   const first = windowed
-    ? Math.max(0, Math.floor((view.top - view.listTop) / ROW_HEIGHT) - OVERSCAN)
+    ? Math.max(0, Math.floor(view.top / ROW_HEIGHT) - OVERSCAN)
     : 0;
   const last = windowed
-    ? Math.min(
-        rounds.length,
-        Math.ceil((view.top + view.height - view.listTop) / ROW_HEIGHT) +
-          OVERSCAN,
+    ? Math.max(
+        first + 1,
+        Math.min(
+          rounds.length,
+          Math.ceil((view.top + viewHeight) / ROW_HEIGHT) + OVERSCAN,
+        ),
       )
     : rounds.length;
 
@@ -233,15 +272,33 @@ export const ContextPanel = ({
     }
   };
 
-  /** 在轮次卡片自己的列表里把第 index 轮（从 0 数）滚到顶部附近，露出上一轮作分界；不带动外层面板 */
+  /** 把第 index 轮（从 0 数）滚到可视区中间偏上；两个可能的滚动容器都喂一次，谁的溢出谁动 */
   const scrollToRound = (index: number) => {
     requestAnimationFrame(() => {
+      const box = scrollRef.current;
       const list = listRef.current;
-      if (!list || index < 0) {
+      if (!box || !list || index < 0) {
         return;
       }
-      const target = Math.max(0, index * ROW_HEIGHT - ROW_HEIGHT / 2);
-      list.scrollTo({ top: target, behavior: windowed ? "auto" : "smooth" });
+      const behavior = windowed ? "auto" : "smooth";
+      const rowTop = index * ROW_HEIGHT;
+      list.scrollTo({
+        top: Math.max(0, rowTop - list.clientHeight / 2 + ROW_HEIGHT / 2),
+        behavior,
+      });
+      if (box.scrollHeight > box.clientHeight) {
+        const listTop =
+          list.getBoundingClientRect().top -
+          box.getBoundingClientRect().top +
+          box.scrollTop;
+        box.scrollTo({
+          top: Math.max(
+            0,
+            listTop + rowTop - box.clientHeight / 2 + ROW_HEIGHT / 2,
+          ),
+          behavior,
+        });
+      }
     });
   };
 
