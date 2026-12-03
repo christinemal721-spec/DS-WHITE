@@ -1,27 +1,44 @@
 import { useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
-import { useChatStore } from '../../services/chat/store.js'
+import { deleteRounds, useChatStore } from '../../services/chat/store.js'
 import type { Session } from '../../services/chat/types.js'
+import { haptic } from '../../utils/haptic.js'
+import { Button } from '../base/Button.js'
+import { Modal } from '../base/Modal.js'
+import { showToast } from '../base/toastState.js'
 import { endRoundSelection, setRangeMode, setRounds, useRoundSelection } from './roundSelection.js'
-import { DeleteDialog } from './DeleteDialog.js'
 import clsx from 'clsx'
 import styles from './RoundSelectBar.module.css'
 
-/** 多选删除时替换输入框的底栏：取消 / 已选数量 / 连选 / 全选 / 删除（先选范围，再删）。 */
+/** 多选删除时替换输入框的底栏：取消 / 已选数量 / 连选 / 全选 / 删除（带确认）。 */
 export const RoundSelectBar = ({ session }: { session: Session }) => {
   const t = useTranslate()
   const ids = useRoundSelection((state) => state.ids)
   const rangeMode = useRoundSelection((state) => state.rangeMode)
   const hasAnchor = useRoundSelection((state) => state.anchor !== null)
   const busy = useChatStore((state) => Boolean(state.streaming[session.id]))
-  const [choosing, setChoosing] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const allIds = getVisibleMessages(session)
     .filter((message) => message.role === 'user')
     .map((message) => message.id)
-  const selectedIds = ids.filter((id) => allIds.includes(id))
-  const count = selectedIds.length
+  const count = ids.filter((id) => allIds.includes(id)).length
   const allSelected = count > 0 && count === allIds.length
+
+  const onConfirm = () => {
+    const ok = deleteRounds(
+      session.id,
+      ids.filter((id) => allIds.includes(id))
+    )
+    setConfirming(false)
+    if (ok) {
+      haptic()
+      endRoundSelection()
+      showToast(t('deleteRoundsDone', { count }))
+    } else {
+      showToast({ type: 'error', key: 'deleteRoundsFailed' })
+    }
+  }
 
   return (
     <div data-motion="rise" className={styles.bar} role="toolbar" aria-label={t('deleteRoundsToolbar')}>
@@ -55,21 +72,27 @@ export const RoundSelectBar = ({ session }: { session: Session }) => {
         className={styles.delete}
         data-ripple
         disabled={count === 0 || busy}
-        onClick={() => setChoosing(true)}
+        onClick={() => setConfirming(true)}
       >
         {t('delete')}
       </button>
-      {choosing ? (
-        <DeleteDialog
-          sessionId={session.id}
-          target={{ kind: 'rounds', userIds: selectedIds }}
-          onClose={(deleted) => {
-            setChoosing(false)
-            if (deleted) {
-              endRoundSelection()
-            }
-          }}
-        />
+      {confirming ? (
+        <Modal
+          title={t('deleteRoundsConfirmTitle', { count })}
+          onClose={() => setConfirming(false)}
+          footer={
+            <>
+              <Button variant="outlined" size="m" autoFocus onClick={() => setConfirming(false)}>
+                {t('cancel')}
+              </Button>
+              <Button variant="dangerOutlined" size="m" onClick={onConfirm}>
+                {t('delete')}
+              </Button>
+            </>
+          }
+        >
+          <div className={styles.confirmText}>{t('deleteRoundsConfirmDescription')}</div>
+        </Modal>
       ) : null}
     </div>
   )
