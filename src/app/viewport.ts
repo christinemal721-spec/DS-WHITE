@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { hasActiveTextSelection, onTextSelectionChange } from '../utils/textSelection.js'
 
 /** 窄于 768px 按移动端布局 */
 const query = window.matchMedia('not all and (min-width: 768px)')
@@ -35,6 +36,17 @@ export const useNoPageBounce = <T extends HTMLElement>(enabled: boolean) => {
     }
     const onMove = (event: TouchEvent) => {
       if (event.touches.length !== 1) {
+        return
+      }
+      // 正在选择文字时把触摸交还给 WebKit，否则拖选区手柄会被 preventDefault 打断
+      if (hasActiveTextSelection()) {
+        return
+      }
+      // 输入框里的长按选字、拖光标也交给 WebKit；在文本框上拦 touchmove 会把选字手势打断
+      if (
+        event.target instanceof Element &&
+        event.target.closest('textarea, input, [contenteditable="true"]')
+      ) {
         return
       }
       // 只在本区域内往上找：输入框内容超出时仍可滚动。
@@ -84,6 +96,10 @@ export const useMobileViewport = (enabled: boolean) => {
       if (viewport && viewport.scale !== 1) {
         return
       }
+      // 输入框里选字时 iOS 会反复调整视觉视口；此时整页跟着改高度/位移，会把输入框里的文字带着上下乱跳。
+      if (hasActiveTextSelection() && document.activeElement?.matches(inputSelector)) {
+        return
+      }
       // 失焦后直接恢复 CSS 的全高布局，不等 Safari 收键盘后的 resize。
       if (!document.activeElement?.matches(inputSelector)) {
         reset()
@@ -122,6 +138,8 @@ export const useMobileViewport = (enabled: boolean) => {
     document.addEventListener('focusin', onFocusIn)
     // 等点击和焦点切换完成，避免按钮移动、或切换输入框时短暂恢复全高。
     document.addEventListener('focusout', scheduleFrame)
+    // 选区结束后视口可能已变；补一次，让高度/位置回到正确状态。
+    const offSelection = onTextSelectionChange(scheduleFrame)
     return () => {
       cancelAnimationFrame(animationFrame)
       viewport?.removeEventListener('resize', schedule)
@@ -129,6 +147,7 @@ export const useMobileViewport = (enabled: boolean) => {
       window.removeEventListener('resize', schedule)
       document.removeEventListener('focusin', onFocusIn)
       document.removeEventListener('focusout', scheduleFrame)
+      offSelection()
       reset()
     }
   }, [enabled])

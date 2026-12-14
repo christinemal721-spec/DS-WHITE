@@ -24,6 +24,7 @@ import {
 import { showToast } from '../base/toastState.js'
 import type { Message, Session } from '../../services/chat/types.js'
 import { haptic } from '../../utils/haptic.js'
+import { hasActiveTextSelection } from '../../utils/textSelection.js'
 import { IconChevronDownOutline14 } from '../base/icons.js'
 import { closeSearchPanel } from '../search/searchPanelState.js'
 import { AssistantMessage } from './AssistantMessage.js'
@@ -358,7 +359,9 @@ export const MessageList = ({
       return
     }
     const userScrolling =
-      touchingRef.current || performance.now() - lastUserScrollRef.current < SCROLL_IDLE_MS
+      touchingRef.current ||
+      hasActiveTextSelection() ||
+      performance.now() - lastUserScrollRef.current < SCROLL_IDLE_MS
     if (userScrolling) {
       return
     }
@@ -823,6 +826,7 @@ export const MessageList = ({
       const byUser =
         !ours &&
         (touchingRef.current ||
+          hasActiveTextSelection() ||
           now - lastGestureRef.current < GESTURE_WINDOW_MS ||
           now - lastUserScrollRef.current < SCROLL_IDLE_MS)
 
