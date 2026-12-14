@@ -1442,9 +1442,15 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const prepared = await prepareFiles(sessionId, request, controller.signal)
         preparing = false
         // 附件就绪后获取本轮信息；续写沿用原回答快照，重新生成的快照独立保存。
-        const latestReminder = prepared.prefix
-          ? prepared.prefix.latestReminder
-          : createLatestReminder(useSettings.getState())
+        const requestModel = initial.model ?? MODEL
+        // Pro 不支持 latest_reminder 扩展角色，也不支持服务端工具和自动标题
+        const proModel = requestModel === 'deepseek-v4-pro'
+        // Pro 不支持 latest_reminder，不生成这个快照；其余模型续写沿用原快照
+        const latestReminder = proModel
+          ? undefined
+          : prepared.prefix
+            ? prepared.prefix.latestReminder
+            : createLatestReminder(useSettings.getState())
         reply = { ...reply, latestReminder }
         updateReply(sessionId, reply)
         persist(sessionId)
@@ -1492,16 +1498,18 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           latestReminder,
           getSession(sessionId)
         )
-        sentMessages = built.messages
-        const requestModel = initial.model ?? MODEL
+        // Pro 不支持 latest_reminder 角色：历史里旧快照也一并剔除
+        const messages = proModel
+          ? built.messages.filter((message) => message.role !== 'latest_reminder')
+          : built.messages
+        sentMessages = messages
         // Pro 不支持服务端工具（联网搜索 / 读链接）和自动生成标题，声明了就会被服务端直接拒绝
-        const proModel = requestModel === 'deepseek-v4-pro'
         const events = streamMessage(
           useSettings.getState().apiKey ?? '',
           {
             model: requestModel,
             system: [SYSTEM_PROMPT, compactionText, built.system].filter(Boolean).join('\n\n'),
-            messages: built.messages,
+            messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,
             tools: proModel ? [] : serverTools(initial.search ?? false),
