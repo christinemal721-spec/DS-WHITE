@@ -96,8 +96,14 @@ export const useMobileViewport = (enabled: boolean) => {
       if (viewport && viewport.scale !== 1) {
         return
       }
-      // 输入框里选字时 iOS 会反复调整视觉视口；此时整页跟着改高度/位移，会把输入框里的文字带着上下乱跳。
-      if (hasActiveTextSelection() && document.activeElement?.matches(inputSelector)) {
+      const height = `${viewport?.height ?? window.innerHeight}px`
+      // 输入框里选字时 iOS 会反复调整视觉视口；同高度下只忽略选区引起的定位抖动，
+      // 键盘弹出/收起造成的高度变化仍然必须跟上，否则整页会卡在旧高度。
+      if (
+        height === lastHeight &&
+        hasActiveTextSelection() &&
+        document.activeElement?.matches(inputSelector)
+      ) {
         return
       }
       // 失焦后直接恢复 CSS 的全高布局，不等 Safari 收键盘后的 resize。
@@ -105,7 +111,6 @@ export const useMobileViewport = (enabled: boolean) => {
         reset()
         return
       }
-      const height = `${viewport?.height ?? window.innerHeight}px`
       const top = `${viewport?.offsetTop ?? 0}px`
       if (height !== lastHeight) {
         lastHeight = height
