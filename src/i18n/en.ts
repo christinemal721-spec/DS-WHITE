@@ -301,6 +301,8 @@ export const en = {
   thinkingSwitch: 'DeepThink',
   modelSwitch: 'Switch model',
   deactivatedSearchTooltip: 'Search the web when necessary',
+  proNoSearchTooltip: 'Web search is not available with Pro',
+  proNoSearchTip: 'Web search is not available with Pro; switch back to Flash to use it',
   search: 'Search',
   uploadFile: 'Upload files',
   chatInputStopButtonTooltip: 'Stop',

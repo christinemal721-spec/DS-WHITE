@@ -1493,16 +1493,19 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           getSession(sessionId)
         )
         sentMessages = built.messages
+        const requestModel = initial.model ?? MODEL
+        // Pro 不支持服务端工具（联网搜索 / 读链接）和自动生成标题，声明了就会被服务端直接拒绝
+        const proModel = requestModel === 'deepseek-v4-pro'
         const events = streamMessage(
           useSettings.getState().apiKey ?? '',
           {
-            model: initial.model ?? MODEL,
+            model: requestModel,
             system: [SYSTEM_PROMPT, compactionText, built.system].filter(Boolean).join('\n\n'),
             messages: built.messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,
-            tools: serverTools(initial.search ?? false),
-            ...(titleRequests.has(controller) ? { title: { enabled: true } } : {}),
+            tools: proModel ? [] : serverTools(initial.search ?? false),
+            ...(!proModel && titleRequests.has(controller) ? { title: { enabled: true } } : {}),
           },
           controller.signal
         )

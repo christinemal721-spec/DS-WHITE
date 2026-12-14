@@ -58,6 +58,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
   const model = useSettings((state) => state.model)
+  const proModel = model === 'deepseek-v4-pro'
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaWrapperRef = useRef<HTMLDivElement>(null)
@@ -232,7 +233,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                   model === 'deepseek-v4-pro' && styles.selected
                 )}
                 aria-pressed={model === 'deepseek-v4-pro'}
-                onClick={() => setModel('deepseek-v4-pro')}
+                onClick={() => {
+                  setModel('deepseek-v4-pro')
+                  if (search) {
+                    showToast(t('proNoSearchTip'))
+                  }
+                }}
               >
                 Pro
               </button>
@@ -261,12 +267,13 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
             </button>
           </Tooltip>
-          <Tooltip content={t('deactivatedSearchTooltip')}>
+          <Tooltip content={proModel ? t('proNoSearchTooltip') : t('deactivatedSearchTooltip')}>
             <button
               type="button"
-              className={clsx(styles.toggle, search && styles.selected)}
+              className={clsx(styles.toggle, search && !proModel && styles.selected)}
               aria-label={t('search')}
-              aria-pressed={search}
+              aria-pressed={search && !proModel}
+              disabled={proModel}
               onClick={() => setSearch(!search)}
             >
               <IconGlobeLanguageOutline14 />

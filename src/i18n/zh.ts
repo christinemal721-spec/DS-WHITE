@@ -293,6 +293,8 @@ export const zh = {
   thinkingSwitch: '深度思考',
   modelSwitch: '切换模型',
   deactivatedSearchTooltip: '按需搜索网页',
+  proNoSearchTooltip: 'Pro 模型不支持智能搜索',
+  proNoSearchTip: 'Pro 模型不支持智能搜索，切回 Flash 后恢复',
   search: '智能搜索',
   uploadFile: '上传文件',
   chatInputStopButtonTooltip: '停止生成',
