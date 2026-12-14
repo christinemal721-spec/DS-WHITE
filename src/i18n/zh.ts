@@ -291,6 +291,7 @@ export const zh = {
   chatInputPlaceholderChat: '我在。',
   deactivatedThinkTooltip: '先思考后回答，解决推理问题',
   thinkingSwitch: '深度思考',
+  modelSwitch: '切换模型',
   deactivatedSearchTooltip: '按需搜索网页',
   search: '智能搜索',
   uploadFile: '上传文件',

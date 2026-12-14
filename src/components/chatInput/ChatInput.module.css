@@ -267,6 +267,49 @@
   display: none;
 }
 
+/* 模型切换：Pro / Flash 两段式，与旁边的开关同一高度、同一圆角语言 */
+.modelSwitch {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  box-sizing: border-box;
+  gap: 2px;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 18px;
+}
+
+.modelOption {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 14px;
+  background-color: transparent;
+  color: var(--white-icon);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition-property: background, color;
+  transition-duration: 0.2s;
+
+  &:hover:not(.selected) {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &.selected {
+    background-color: var(--dsw-alias-button-ghost-active-fill);
+    color: var(--dsw-alias-brand-text);
+  }
+}
+
 .toggle {
   display: inline-flex;
   flex-shrink: 0;

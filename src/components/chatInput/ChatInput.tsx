@@ -8,7 +8,7 @@ import {
   IconStopFill16,
   IconThinkOutline14,
 } from '../base/icons.js'
-import { setSearch, setThinking, useSettings } from '../../services/settings.js'
+import { setModel, setSearch, setThinking, useSettings } from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
@@ -57,6 +57,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
+  const model = useSettings((state) => state.model)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaWrapperRef = useRef<HTMLDivElement>(null)
@@ -220,8 +221,34 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         </div>
       </div>
       <div className={styles.functionRow}>
-        {/* 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
+        {/* 模型切换 / 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
         <div ref={togglesRef} className={styles.toggles}>
+          <Tooltip content={t('modelSwitch')}>
+            <div className={styles.modelSwitch} role="group" aria-label={t('modelSwitch')}>
+              <button
+                type="button"
+                className={clsx(
+                  styles.modelOption,
+                  model === 'deepseek-v4-pro' && styles.selected
+                )}
+                aria-pressed={model === 'deepseek-v4-pro'}
+                onClick={() => setModel('deepseek-v4-pro')}
+              >
+                Pro
+              </button>
+              <button
+                type="button"
+                className={clsx(
+                  styles.modelOption,
+                  model === 'deepseek-flash' && styles.selected
+                )}
+                aria-pressed={model === 'deepseek-flash'}
+                onClick={() => setModel('deepseek-flash')}
+              >
+                Flash
+              </button>
+            </div>
+          </Tooltip>
           <Tooltip content={t('deactivatedThinkTooltip')}>
             <button
               type="button"

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { ChatModel } from './api/types.js'
 import type { TtsVoice } from './api/speech.js'
 import { normalizeLocation, type UserLocation } from './location.js'
 
@@ -26,6 +27,8 @@ type Settings = {
   autoBackup: boolean
   thinking: boolean
   search: boolean
+  /** 生成回复使用的模型；默认 flash */
+  model: ChatModel
   siderCollapsed: boolean
 }
 
@@ -42,6 +45,7 @@ const KEYS = {
   autoBackup: 'chat-demo:auto-backup',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
+  model: 'chat-demo:model',
   siderCollapsed: 'chat-demo:sider-collapsed',
 } as const
 
@@ -122,6 +126,7 @@ export const useSettings = create<Settings>(() => ({
   autoBackup: read(KEYS.autoBackup) === 'true',
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
+  model: read(KEYS.model) === 'deepseek-v4-pro' ? 'deepseek-v4-pro' : 'deepseek-flash',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
 }))
 
@@ -184,6 +189,11 @@ export const setThinking = (thinking: boolean) => {
 export const setSearch = (search: boolean) => {
   write(KEYS.search, String(search))
   useSettings.setState({ search })
+}
+
+export const setModel = (model: ChatModel) => {
+  write(KEYS.model, model)
+  useSettings.setState({ model })
 }
 
 export const setSiderCollapsed = (siderCollapsed: boolean) => {
