@@ -1,6 +1,6 @@
 import { useSmoothHeight } from '../../utils/smoothHeight.js'
 import clsx from 'clsx'
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   IconGlobeLanguageOutline14,
   IconPaperclipOutline16,
@@ -8,7 +8,16 @@ import {
   IconStopFill16,
   IconThinkOutline14,
 } from '../base/icons.js'
-import { setModel, setSearch, setThinking, useSettings } from '../../services/settings.js'
+import {
+  resolveApiProtocol,
+  setModel,
+  setSearch,
+  setThinking,
+  useSettings,
+} from '../../services/settings.js'
+import { useModels } from '../../services/models.js'
+import { groupModels, TOOLS_GROUP_KEY } from '../../services/modelGroups.js'
+import { supportsVision } from '../../services/modelCapabilities.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
@@ -23,11 +32,12 @@ import {
 } from '../../services/chat/drafts.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { IconButton } from '../base/IconButton.js'
+import { Select } from '../base/Select.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
 import { showToast } from '../base/toastState.js'
-import { ACCEPT, useUploads } from '../../services/attachments.js'
+import { ACCEPT, isImage, resolveMimeType, useUploads } from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
 import { useVoiceInput } from './useVoiceInput.js'
 import { VoiceButton } from './VoiceButton.js'
@@ -58,7 +68,33 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
   const model = useSettings((state) => state.model)
-  const proModel = model === 'deepseek-v4-pro'
+  const apiSource = useSettings((state) => state.apiSource)
+  const openAi = useSettings((state) => resolveApiProtocol(state) === 'openai')
+  // 硅基流动的对话接口用 enable_thinking 控制推理模式；其他 OpenAI 兼容来源暂不发送这个参数
+  const canThink = !openAi || apiSource === 'siliconflow'
+  // 只有 DeepSeek 官方的 Pro 模型有这些限制；其他模型按各自能力处理
+  const proModel = !openAi && model === 'deepseek-v4-pro'
+  // 纯文本模型（如 DeepSeek-V3.2）不发送图片；DeepSeek 官方仍按 Pro 特殊处理
+  const imagesSupported = openAi ? supportsVision(model) : !proModel
+  const modelIds = useModels((state) => state.ids)
+  const modelOptions = useMemo(() => {
+    const ids = model && !modelIds.includes(model) ? [model, ...modelIds] : modelIds
+    return groupModels(ids)
+      .filter((group) => group.key !== TOOLS_GROUP_KEY)
+      .flatMap((group) =>
+        group.models.map((entry) => ({
+          value: entry.id,
+          label: [
+            entry.name,
+            entry.recommended ? t('modelRecommended') : '',
+            entry.pro ? 'Pro' : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          group: group.label,
+        }))
+      )
+  }, [model, modelIds, t])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaWrapperRef = useRef<HTMLDivElement>(null)
@@ -88,7 +124,18 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (files.length === 0 || useChatStore.getState().importingHistory || !ensureApiKey()) {
       return
     }
-    const error = addDraftFiles(sessionId, files, useSettings.getState().apiKey ?? '')
+    let accepted = files
+    if (!imagesSupported) {
+      const images = accepted.filter((file) => isImage(resolveMimeType(file)))
+      if (images.length > 0) {
+        showToast(t(proModel ? 'proNoImage' : 'modelNoImage'))
+        accepted = accepted.filter((file) => !isImage(resolveMimeType(file)))
+      }
+    }
+    if (accepted.length === 0) {
+      return
+    }
+    const error = addDraftFiles(sessionId, accepted, useSettings.getState().apiKey ?? '')
     if (error) {
       showToast(error)
     }
@@ -148,6 +195,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       voice.status !== 'idle' ||
       !prepareDraftMessage(getDraft(sessionId), useUploads.getState().tasks)
     ) {
+      return
+    }
+    if (!imagesSupported && getDraft(sessionId).attachments.some((item) => item.isImage)) {
+      showToast(t(proModel ? 'proNoImageTip' : 'modelNoImageTip'))
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
@@ -224,77 +275,93 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       <div className={styles.functionRow}>
         {/* 模型切换 / 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
         <div ref={togglesRef} className={styles.toggles}>
-          <Tooltip content={t('modelSwitch')}>
-            <div className={styles.modelSwitch} role="group" aria-label={t('modelSwitch')}>
-              <button
-                type="button"
-                className={clsx(
-                  styles.modelOption,
-                  model === 'deepseek-v4-pro' && styles.selected
-                )}
-                aria-pressed={model === 'deepseek-v4-pro'}
-                onClick={() => {
-                  setModel('deepseek-v4-pro')
-                  if (search) {
-                    showToast(t('proNoSearchTip'))
-                  }
-                }}
-              >
-                Pro
-              </button>
-              <button
-                type="button"
-                className={clsx(
-                  styles.modelOption,
-                  model === 'deepseek-flash' && styles.selected
-                )}
-                aria-pressed={model === 'deepseek-flash'}
-                onClick={() => setModel('deepseek-flash')}
-              >
-                Flash
-              </button>
-            </div>
-          </Tooltip>
-          <Tooltip content={t('deactivatedThinkTooltip')}>
+          {apiSource === 'deepseek' ? (
+            <Tooltip content={t('modelSwitch')}>
+              <div className={styles.modelSwitch} role="group" aria-label={t('modelSwitch')}>
+                <button
+                  type="button"
+                  className={clsx(styles.modelOption, model === 'deepseek-v4-pro' && styles.selected)}
+                  aria-pressed={model === 'deepseek-v4-pro'}
+                  onClick={() => {
+                    setModel('deepseek-v4-pro')
+                    if (search) {
+                      showToast(t('proNoSearchTip'))
+                    }
+                  }}
+                >
+                  Pro
+                </button>
+                <button
+                  type="button"
+                  className={clsx(styles.modelOption, model === 'deepseek-flash' && styles.selected)}
+                  aria-pressed={model === 'deepseek-flash'}
+                  onClick={() => setModel('deepseek-flash')}
+                >
+                  Flash
+                </button>
+              </div>
+            </Tooltip>
+          ) : (
+            <Select
+              ariaLabel={t('modelSwitch')}
+              className={styles.modelSelect}
+              value={model}
+              options={modelOptions}
+              placeholder={t('settingsModelPlaceholder')}
+              onChange={(next) => {
+                setModel(next)
+                if (!openAi && next === 'deepseek-v4-pro' && search) {
+                  showToast(t('proNoSearchTip'))
+                }
+              }}
+              onOpen={() => void useModels.getState().load()}
+            />
+          )}
+          <Tooltip content={canThink ? t('deactivatedThinkTooltip') : t('openAiNoThinkTooltip')}>
             <button
               type="button"
-              className={clsx(styles.toggle, thinking && styles.selected)}
+              className={clsx(styles.toggle, thinking && canThink && styles.selected)}
               aria-label={t('thinkingSwitch')}
-              aria-pressed={thinking}
+              aria-pressed={thinking && canThink}
+              disabled={!canThink}
               onClick={() => setThinking(!thinking)}
             >
               <IconThinkOutline14 />
               <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
             </button>
           </Tooltip>
-          <Tooltip content={proModel ? t('proNoSearchTooltip') : t('deactivatedSearchTooltip')}>
-            <button
-              type="button"
-              className={clsx(styles.toggle, search && !proModel && styles.selected)}
-              aria-label={t('search')}
-              aria-pressed={search && !proModel}
-              disabled={proModel}
-              onClick={() => setSearch(!search)}
-            >
-              <IconGlobeLanguageOutline14 />
-              <span className={styles.toggleLabel}>{t('search')}</span>
-            </button>
-          </Tooltip>
+          {openAi ? null : (
+            <Tooltip content={proModel ? t('proNoSearchTooltip') : t('deactivatedSearchTooltip')}>
+              <button
+                type="button"
+                className={clsx(styles.toggle, search && !proModel && styles.selected)}
+                aria-label={t('search')}
+                aria-pressed={search && !proModel}
+                disabled={proModel}
+                onClick={() => setSearch(!search)}
+              >
+                <IconGlobeLanguageOutline14 />
+                <span className={styles.toggleLabel}>{t('search')}</span>
+              </button>
+            </Tooltip>
+          )}
         </div>
         <div className={styles.right}>
-          <VoiceButton
-            status={voice.status}
-            disabled={!voice.available}
-            seconds={voice.seconds}
-            onClick={() => {
-              if (
-                voice.status !== 'idle' ||
-                (!useChatStore.getState().importingHistory && ensureApiKey())
-              ) {
-                void voice.toggle()
-              }
-            }}
-          />
+          {openAi ? null : (
+            <VoiceButton
+              status={voice.status}
+              disabled={!voice.available}
+              seconds={voice.seconds}
+              onClick={() => {
+                if (
+                  voice.status !== 'idle' ||
+                  (!useChatStore.getState().importingHistory && ensureApiKey())
+                ) {
+                  void voice.toggle()
+                }
+              }}
+            />
+          )}
           <IconButton
             size="m"
             tone="primary"

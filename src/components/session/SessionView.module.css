@@ -139,6 +139,15 @@
     margin: 0 auto;
     padding-bottom: env(safe-area-inset-bottom);
   }
+
+  /* 键盘弹出时：收掉底部说明行和安全区留白，让输入框向下贴到键盘上方 */
+  :global([data-keyboard]) .inputContainer {
+    padding-bottom: 6px;
+  }
+
+  :global([data-keyboard]) .inputFoot {
+    display: none;
+  }
 }
 
 .inputSwap {

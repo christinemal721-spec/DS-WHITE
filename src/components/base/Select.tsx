@@ -1,12 +1,18 @@
 import { useExitGhost } from '../../utils/exitGhost.js'
 import clsx from 'clsx'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from './anchored.js'
 import { IconCheckOutline16, IconChevronDownOutline14 } from './icons.js'
 import styles from './Select.module.css'
 
-export type SelectOption<T extends string> = { value: T; label: string; lang?: string }
+export type SelectOption<T extends string> = {
+  value: T
+  label: string
+  lang?: string
+  /** 分组标题；相邻且相同的选项归为一组 */
+  group?: string
+}
 
 /**
  * 胶囊形选择器：触发器高 36px、圆角 18px、浅灰底，下拉菜单选中项右侧打勾；
@@ -20,6 +26,7 @@ export const Select = <T extends string>({
   ariaLabel,
   className,
   disabled = false,
+  onOpen,
 }: {
   value: T
   options: SelectOption<T>[]
@@ -28,6 +35,8 @@ export const Select = <T extends string>({
   ariaLabel?: string
   className?: string
   disabled?: boolean
+  /** 打开下拉前调用，例如刷新模型列表 */
+  onOpen?: () => void
 }) => {
   const [open, setOpen] = useState(false)
   const current = options.find((option) => option.value === value)
@@ -50,7 +59,12 @@ export const Select = <T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={disabled}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (!open) {
+            onOpen?.()
+          }
+          setOpen((value) => !value)
+        }}
       >
         {current ? (
           <span lang={current.lang}>{current.label}</span>
@@ -71,21 +85,25 @@ export const Select = <T extends string>({
               role="listbox"
               aria-label={ariaLabel}
             >
-              {options.map((option) => (
-                <div
-                  key={option.value}
-                  role="option"
-                  lang={option.lang}
-                  aria-selected={option.value === value}
-                  className={styles.option}
-                  onClick={() => {
-                    setOpen(false)
-                    onChange(option.value)
-                  }}
-                >
-                  <span>{option.label}</span>
-                  {option.value === value ? <IconCheckOutline16 /> : null}
-                </div>
+              {options.map((option, index) => (
+                <Fragment key={option.value}>
+                  {option.group && option.group !== options[index - 1]?.group ? (
+                    <div className={styles.groupLabel}>{option.group}</div>
+                  ) : null}
+                  <div
+                    role="option"
+                    lang={option.lang}
+                    aria-selected={option.value === value}
+                    className={styles.option}
+                    onClick={() => {
+                      setOpen(false)
+                      onChange(option.value)
+                    }}
+                  >
+                    <span>{option.label}</span>
+                    {option.value === value ? <IconCheckOutline16 /> : null}
+                  </div>
+                </Fragment>
               ))}
             </div>,
             document.body

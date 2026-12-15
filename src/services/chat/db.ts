@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+﻿import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 
 /** IndexedDB 存储结构版本；新增或调整存储、索引时递增。 */
@@ -230,6 +230,15 @@ export const addStagingSession = async (session: Session): Promise<void> => {
   await (await getDB()).add('sessionsStaging', session)
 }
 
+/** 批量写暂存会话，导入大归档时减少事务次数。 */
+export const addStagingSessions = async (sessions: Session[]): Promise<void> => {
+  if (sessions.length === 0) {
+    return
+  }
+  const tx = (await getDB()).transaction('sessionsStaging', 'readwrite')
+  await Promise.all([...sessions.map((session) => tx.store.add(session)), tx.done])
+}
+
 export const saveStagingFiles = async (files: StoredFile[]): Promise<void> => {
   const tx = (await getDB()).transaction('files', 'readwrite')
   await Promise.all([
@@ -244,28 +253,50 @@ export const saveStagingFiles = async (files: StoredFile[]): Promise<void> => {
 }
 
 /** 图片位于会话 JSON 之后；全部读完后回填具体 MIME，保留归档给出的 isImage 标识。 */
-export const updateStagingFileTypes = async (types: ReadonlyMap<string, string>): Promise<void> => {
+export const updateStagingFileTypes = async (
+  types: ReadonlyMap<string, string>,
+  sessionIds?: ReadonlySet<string>
+): Promise<void> => {
+  if (sessionIds && sessionIds.size === 0) {
+    return
+  }
   const tx = (await getDB()).transaction('sessionsStaging', 'readwrite')
   await Promise.all([
     (async () => {
-      for (let cursor = await tx.store.openCursor(); cursor; cursor = await cursor.continue()) {
-        const session = cursor.value
-        let changed = false
-        for (const message of session.messages) {
-          if (message.role !== 'user') {
-            continue
+      try {
+        const update = (session: Session): boolean => {
+          let changed = false
+          for (const message of session.messages) {
+            if (message.role !== 'user') {
+              continue
+            }
+            for (const file of message.files) {
+              const type = types.get(file.id) ?? ''
+              if (file.mimeType !== type) {
+                file.mimeType = type
+                changed = true
+              }
+            }
           }
-          for (const file of message.files) {
-            const type = types.get(file.id) ?? ''
-            if (file.mimeType !== type) {
-              file.mimeType = type
-              changed = true
+          return changed
+        }
+        if (sessionIds) {
+          for (const id of sessionIds) {
+            const session = await tx.store.get(id)
+            if (session && update(session)) {
+              await tx.store.put(session)
+            }
+          }
+        } else {
+          for (let cursor = await tx.store.openCursor(); cursor; cursor = await cursor.continue()) {
+            if (update(cursor.value)) {
+              await cursor.update(cursor.value)
             }
           }
         }
-        if (changed) {
-          await cursor.update(session)
-        }
+      } catch (error) {
+        abortTransaction(tx)
+        throw error
       }
     })(),
     tx.done,

@@ -19,9 +19,9 @@ import type {
  * 文件按 Files API 的 file_id（附件的 serverId）引用：图片用 image 块，其余用 document 块。
  * 发送前 streamReply 会先补齐 serverId；仍为 null 的是本地没有原件的附件，不进入请求。
  */
-const toFileBlocks = (files: FileAttachment[]): FileBlockParam[] =>
+const toFileBlocks = (files: FileAttachment[], supportsImages = true): FileBlockParam[] =>
   files.flatMap(({ serverId, isImage, unsupported }) =>
-    serverId && !unsupported
+    serverId && !unsupported && (supportsImages || !isImage)
       ? [
           {
             type: isImage ? 'image' : 'document',
@@ -205,12 +205,18 @@ const isUsableReply = (message: Message): message is AssistantMessage =>
   getReplyText(message) !== ''
 
 /** 有文件时用内容块数组：先文件后文本，文件按 Files API 的 file_id 引用 */
-const toUserParam = ({ content, files }: UserMessage): MessageParam => {
-  const blocks = toFileBlocks(files)
+const toUserParam = ({ content, files }: UserMessage, supportsImages = true): MessageParam => {
+  const blocks = toFileBlocks(files, supportsImages)
   // 发不出去的图片留一句说明，模型才知道这里原本有图
-  const skipped = files
-    .filter((file) => file.unsupported)
-    .map((file) => `[图片「${file.name}」格式不受支持，未发送]`)
+  const skipped = files.flatMap((file) => {
+    if (file.unsupported) {
+      return [`[图片「${file.name}」格式不受支持，未发送]`]
+    }
+    if (!supportsImages && file.isImage) {
+      return [`[图片「${file.name}」未发送：当前模型不支持图片识别]`]
+    }
+    return []
+  })
   const text = [...skipped, content].filter(Boolean).join('\n')
   return blocks.length === 0
     ? { role: 'user', content: text }
@@ -314,7 +320,8 @@ export const toRequestMessages = (
   prefix?: AssistantMessage,
   thinking = prefix?.thinking ?? false,
   latestReminder?: string,
-  excluded?: ReadonlySet<string>
+  excluded?: ReadonlySet<string>,
+  supportsImages = true
 ): MessageParam[] => {
   const messages: MessageParam[] = []
   let previousReminder: string | undefined
@@ -338,10 +345,10 @@ export const toRequestMessages = (
       continue
     }
     appendReminder(reply.latestReminder)
-    messages.push(toUserParam(user), toAssistantParam(reply))
+    messages.push(toUserParam(user, supportsImages), toAssistantParam(reply))
   }
   appendReminder(latestReminder)
-  messages.push(toUserParam(question))
+  messages.push(toUserParam(question, supportsImages))
   if (prefix?.prefix) {
     const assistant = toAssistantParam(prefix, true, thinking)
     // 没有非空白正文或有效思考时直接重发原问题，避免服务端拒绝空 Prefill。

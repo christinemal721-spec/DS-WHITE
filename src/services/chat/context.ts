@@ -272,7 +272,8 @@ export const buildRequestMessages = (
   prefix: AssistantMessage | undefined,
   thinking: boolean,
   latestReminder: string | undefined,
-  session?: Session
+  session?: Session,
+  supportsImages = true
 ): BuiltRequest => {
   const excluded = new Set(session?.contextExcluded ?? [])
   const compress = Math.max(0, session?.contextCompress ?? 0)
@@ -288,7 +289,8 @@ export const buildRequestMessages = (
         prefix,
         thinking,
         latestReminder,
-        excluded
+        excluded,
+        supportsImages
       ),
       system: '',
     }
@@ -301,7 +303,15 @@ export const buildRequestMessages = (
   }
   const summary = buildSummary(toCompress)
   return {
-    messages: toRequestMessages(keepHistory, question, prefix, thinking, latestReminder),
+    messages: toRequestMessages(
+      keepHistory,
+      question,
+      prefix,
+      thinking,
+      latestReminder,
+      undefined,
+      supportsImages
+    ),
     system: summary ? `【早期对话摘要】\n${summary}` : '',
   }
 }

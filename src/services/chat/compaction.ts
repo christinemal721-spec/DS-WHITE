@@ -1,4 +1,5 @@
 import { streamMessage } from '../api/client.js'
+import { useSettings } from '../settings.js'
 import { buildSummary, estimateTokens } from './context.js'
 import { getContextRounds, getReplyText } from './reply.js'
 import type { AssistantMessage, Compaction, Message, Session, UserMessage } from './types.js'
@@ -182,7 +183,7 @@ export const summarizeRounds = async (
     const events = streamMessage(
       apiKey,
       {
-        model: 'deepseek-flash',
+        model: useSettings.getState().model,
         system: SUMMARIZER_SYSTEM,
         messages: [{ role: 'user', content: prompt }],
         thinking: { type: 'disabled' },

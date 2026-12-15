@@ -267,7 +267,7 @@
   display: none;
 }
 
-/* 模型切换：Pro / Flash 两段式，与旁边的开关同一高度、同一圆角语言 */
+/* DeepSeek 官方使用固定的两档切换，不显示模型列表 */
 .modelSwitch {
   display: inline-flex;
   flex-shrink: 0;
@@ -308,6 +308,21 @@
     background-color: var(--dsw-alias-button-ghost-active-fill);
     color: var(--dsw-alias-brand-text);
   }
+}
+
+/* 输入框里的模型选择：一个下拉，选项来自 API 的 /models 列表 */
+.modelSelect {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 170px;
+  height: 34px;
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 18px;
+  background-color: transparent;
+  color: var(--white-icon);
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .toggle {

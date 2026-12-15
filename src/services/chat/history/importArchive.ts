@@ -1,4 +1,5 @@
 import * as db from '../db.js'
+import type { Session } from '../types.js'
 import { BackupError, fail } from './errors.js'
 import type { SessionIndexEntry } from './format.js'
 import { INDEX_PATH, MANIFEST_PATH, USER_PATH, parseSessionPath, sessionFilesDir } from './paths.js'
@@ -92,16 +93,51 @@ export const importArchive = async (
   let manifest = false
   let index: SessionIndexEntry[] | undefined
   let currentSessionId: string | undefined
+  const fileSessions = new Map<string, Set<string>>()
+
+  const maxSessionBatchCount = 32
+  const maxSessionBatchBytes = 2 * 1024 * 1024
+  let sessionBatch: Session[] = []
+  let sessionBatchBytes = 0
+  const flushSessions = async () => {
+    if (!sessionBatch.length) {
+      return
+    }
+    await db.addStagingSessions(sessionBatch)
+    sessionBatch = []
+    sessionBatchBytes = 0
+  }
+
+  const maxImageBatchCount = 16
+  const maxImageBatchBytes = 4 * 1024 * 1024
+  let imageBatch: db.StoredFile[] = []
+  let imageBatchBytes = 0
+  const flushImages = async () => {
+    if (!imageBatch.length) {
+      return
+    }
+    await db.saveStagingFiles(imageBatch)
+    imageBatch = []
+    imageBatchBytes = 0
+  }
 
   const saveImage = async (entry: ArchiveEntry, id: string) => {
     if (stored.has(id)) {
       await skipEntry(entry)
       return
     }
+    if (imageBatchBytes + entry.size > maxImageBatchBytes) {
+      await flushImages()
+    }
     const data = await readEntry(entry)
     const type = imageType(new Uint8Array(await data.slice(0, 16).arrayBuffer()))
-    await db.saveStagingFiles([{ id, blob: new Blob([data], { type }) }])
+    const blob = new Blob([data], { type })
+    imageBatch.push({ id, blob })
+    imageBatchBytes += blob.size
     stored.set(id, type)
+    if (imageBatch.length >= maxImageBatchCount || imageBatchBytes >= maxImageBatchBytes) {
+      await flushImages()
+    }
   }
 
   try {
@@ -133,7 +169,27 @@ export const importArchive = async (
         for (const [imagePath, id] of local.images) {
           images.set(imagePath, id)
         }
-        await db.addStagingSession(local.session)
+        for (const message of local.session.messages) {
+          if (message.role !== 'user') {
+            continue
+          }
+          for (const attachment of message.files) {
+            let sessions = fileSessions.get(attachment.id)
+            if (!sessions) {
+              sessions = new Set()
+              fileSessions.set(attachment.id, sessions)
+            }
+            sessions.add(sessionId)
+          }
+        }
+        sessionBatch.push(local.session)
+        sessionBatchBytes += entry.size
+        if (
+          sessionBatch.length >= maxSessionBatchCount ||
+          sessionBatchBytes >= maxSessionBatchBytes
+        ) {
+          await flushSessions()
+        }
       } else if (path === INDEX_PATH && !index) {
         index = readSessionIndex(await readJson(entry))
       } else if (
@@ -164,5 +220,18 @@ export const importArchive = async (
   ) {
     fail('backupIncomplete')
   }
-  await db.updateStagingFileTypes(stored)
+  await flushSessions()
+  await flushImages()
+  const targetSessions = new Set<string>()
+  for (const [id, type] of stored) {
+    if (!type) {
+      continue
+    }
+    for (const sessionId of fileSessions.get(id) ?? []) {
+      targetSessions.add(sessionId)
+    }
+  }
+  if (targetSessions.size > 0) {
+    await db.updateStagingFileTypes(stored, targetSessions)
+  }
 }

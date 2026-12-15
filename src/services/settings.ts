@@ -1,5 +1,4 @@
-import { create } from 'zustand'
-import type { ChatModel } from './api/types.js'
+﻿import { create } from 'zustand'
 import type { TtsVoice } from './api/speech.js'
 import { normalizeLocation, type UserLocation } from './location.js'
 
@@ -11,11 +10,26 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 /** 正文字体大小 */
 export type FontSize = 'xsmall' | 'small' | 'standard' | 'large' | 'xlarge'
 
+export type ApiProtocol = 'deepseek' | 'openai'
+export type ApiSource = 'deepseek' | 'siliconflow' | 'custom'
+
 const FONT_SIZES: FontSize[] = ['xsmall', 'small', 'standard', 'large', 'xlarge']
 
-/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+const DEEPSEEK_API_BASE = __API_ORIGIN__
+const SILICONFLOW_API_BASE = 'https://api.siliconflow.cn/v1'
+const DEFAULT_MODEL = 'deepseek-flash'
+
+export const defaultApiBase = () => DEEPSEEK_API_BASE
+
+/** 本机设置，存 localStorage：API Key、API 来源、模型、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
   apiKey: string | null
+  /** API 来源：DeepSeek 官方 / 硅基流动 / 其他（自行填写地址） */
+  apiSource: ApiSource
+  /** 「其他」来源的自定义地址 */
+  apiBaseUrl: string
+  /** 当前选用的模型名（来自接口的模型列表） */
+  model: string
   locale: Locale
   themePreference: ThemePreference
   location: UserLocation | null
@@ -27,13 +41,14 @@ type Settings = {
   autoBackup: boolean
   thinking: boolean
   search: boolean
-  /** 生成回复使用的模型；默认 flash */
-  model: ChatModel
   siderCollapsed: boolean
 }
 
 const KEYS = {
   apiKey: 'chat-demo:api-key',
+  apiSource: 'chat-demo:api-source',
+  apiBaseUrl: 'chat-demo:api-base-url',
+  model: 'chat-demo:model',
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
@@ -45,9 +60,13 @@ const KEYS = {
   autoBackup: 'chat-demo:auto-backup',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
-  model: 'chat-demo:model',
   siderCollapsed: 'chat-demo:sider-collapsed',
 } as const
+
+/** 上一版把模型拆成了 Pro/Flash 两个档位；这里读一次迁移成单模型 */
+const LEGACY_SLOT_KEY = 'chat-demo:model-slot'
+const LEGACY_PRO_KEY = 'chat-demo:model-pro'
+const LEGACY_FLASH_KEY = 'chat-demo:model-flash'
 
 const read = (key: string) => {
   try {
@@ -72,6 +91,15 @@ const write = (key: string, value: string | null) => {
 /** 位置选择模式跟随浏览器语言，与应用内选择的界面语言无关。 */
 export const isChineseBrowser = (): boolean =>
   (typeof navigator === 'undefined' ? 'zh' : navigator.language).toLowerCase().startsWith('zh')
+
+const initialModel = (): string => {
+  const slot = read(LEGACY_SLOT_KEY)
+  if (slot === 'pro' || slot === 'flash') {
+    const custom = read(slot === 'pro' ? LEGACY_PRO_KEY : LEGACY_FLASH_KEY)?.trim()
+    return custom || (slot === 'pro' ? 'deepseek-v4-pro' : DEFAULT_MODEL)
+  }
+  return read(KEYS.model)?.trim() || DEFAULT_MODEL
+}
 
 const initialLocale = (): Locale => {
   const saved = read(KEYS.locale)
@@ -111,24 +139,107 @@ const initialFontSize = (): FontSize => {
   return FONT_SIZES.includes(saved as FontSize) ? (saved as FontSize) : 'standard'
 }
 
-export const useSettings = create<Settings>(() => ({
-  apiKey: read(KEYS.apiKey),
-  locale: initialLocale(),
-  location: initialLocation(),
-  themePreference: initialThemePreference(),
-  ttsVoice: initialTtsVoice(),
-  fontSize: initialFontSize(),
-  // 未设置过时默认开启
-  soundEffects: read(KEYS.soundEffects) !== 'false',
-  // 未设置过时默认关闭
-  autoCollapseThinking: read(KEYS.autoCollapseThinking) === 'true',
-  autoCompact: read(KEYS.autoCompact) === 'true',
-  autoBackup: read(KEYS.autoBackup) === 'true',
-  thinking: read(KEYS.thinking) === 'true',
-  search: read(KEYS.search) === 'true',
-  model: read(KEYS.model) === 'deepseek-v4-pro' ? 'deepseek-v4-pro' : 'deepseek-flash',
-  siderCollapsed: read(KEYS.siderCollapsed) === 'true',
-}))
+const normalizedBase = (raw: string) => {
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return ''
+  }
+  return (/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`).replace(/\/+$/, '')
+}
+
+const initialApiBaseUrl = (): string => read(KEYS.apiBaseUrl) ?? ''
+
+const initialApiSource = (): ApiSource => {
+  const saved = read(KEYS.apiSource)
+  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'custom') {
+    return saved
+  }
+  const base = normalizedBase(read(KEYS.apiBaseUrl) ?? '')
+  if (!base || base === normalizedBase(DEEPSEEK_API_BASE)) {
+    return 'deepseek'
+  }
+  if (base === normalizedBase(SILICONFLOW_API_BASE)) {
+    return 'siliconflow'
+  }
+  return 'custom'
+}
+
+export const useSettings = create<Settings>(() => {
+  const apiSource = initialApiSource()
+  return {
+    apiKey: read(KEYS.apiKey),
+    apiSource,
+    apiBaseUrl: initialApiBaseUrl(),
+    model:
+      apiSource === 'deepseek'
+        ? initialModel() === 'deepseek-v4-pro'
+          ? 'deepseek-v4-pro'
+          : DEFAULT_MODEL
+        : initialModel(),
+    locale: initialLocale(),
+    location: initialLocation(),
+    themePreference: initialThemePreference(),
+    ttsVoice: initialTtsVoice(),
+    fontSize: initialFontSize(),
+    // 未设置过时默认开启
+    soundEffects: read(KEYS.soundEffects) !== 'false',
+    // 未设置过时默认关闭
+    autoCollapseThinking: read(KEYS.autoCollapseThinking) === 'true',
+    autoCompact: read(KEYS.autoCompact) === 'true',
+    autoBackup: read(KEYS.autoBackup) === 'true',
+    thinking: read(KEYS.thinking) === 'true',
+    search: read(KEYS.search) === 'true',
+    siderCollapsed: read(KEYS.siderCollapsed) === 'true',
+  }
+})
+
+/** 预设来源的接口地址；「其他」返回空字符串 */
+export const presetApiBase = (source: ApiSource): string => {
+  if (source === 'deepseek') {
+    return DEEPSEEK_API_BASE
+  }
+  if (source === 'siliconflow') {
+    return SILICONFLOW_API_BASE
+  }
+  return ''
+}
+
+/** 当前生效的 API 地址（补全协议头、去掉末尾斜杠） */
+export const resolveApiBase = (
+  state: Pick<Settings, 'apiSource' | 'apiBaseUrl'> = useSettings.getState()
+): string => {
+  if (state.apiSource === 'deepseek') {
+    return normalizedBase(DEEPSEEK_API_BASE)
+  }
+  if (state.apiSource === 'siliconflow') {
+    return normalizedBase(SILICONFLOW_API_BASE)
+  }
+  return normalizedBase(state.apiBaseUrl) || normalizedBase(DEEPSEEK_API_BASE)
+}
+
+/**
+ * DeepSeek 官方来源走它专属的 Anthropic 兼容扩展接口；
+ * 硅基流动和其他自定义地址统一按 OpenAI 兼容的 /chat/completions 调用。
+ */
+export const resolveApiProtocol = (
+  state: Pick<Settings, 'apiSource' | 'apiBaseUrl'> = useSettings.getState()
+): ApiProtocol => {
+  if (state.apiSource === 'deepseek') {
+    return 'deepseek'
+  }
+  if (state.apiSource === 'siliconflow') {
+    return 'openai'
+  }
+  try {
+    const base = new URL(resolveApiBase(state))
+    const official = new URL(DEEPSEEK_API_BASE)
+    const basePath = base.pathname.replace(/\/+$/, '')
+    const officialPath = official.pathname.replace(/\/+$/, '')
+    return base.hostname === official.hostname && basePath === officialPath ? 'deepseek' : 'openai'
+  } catch {
+    return 'openai'
+  }
+}
 
 export const setLocale = (locale: Locale) => {
   write(KEYS.locale, locale)
@@ -181,6 +292,28 @@ export const setApiKey = (apiKey: string | null) => {
   useSettings.setState({ apiKey })
 }
 
+export const setApiSource = (apiSource: ApiSource) => {
+  write(KEYS.apiSource, apiSource)
+  useSettings.setState({ apiSource })
+  // DeepSeek 官方只接受 Pro / Flash 两档；从其他来源切过来时重置为 Flash
+  if (apiSource === 'deepseek') {
+    const current = useSettings.getState().model
+    if (current !== 'deepseek-v4-pro' && current !== DEFAULT_MODEL) {
+      setModel(DEFAULT_MODEL)
+    }
+  }
+}
+
+export const setApiBaseUrl = (apiBaseUrl: string) => {
+  write(KEYS.apiBaseUrl, apiBaseUrl)
+  useSettings.setState({ apiBaseUrl })
+}
+
+export const setModel = (model: string) => {
+  write(KEYS.model, model)
+  useSettings.setState({ model })
+}
+
 export const setThinking = (thinking: boolean) => {
   write(KEYS.thinking, String(thinking))
   useSettings.setState({ thinking })
@@ -189,11 +322,6 @@ export const setThinking = (thinking: boolean) => {
 export const setSearch = (search: boolean) => {
   write(KEYS.search, String(search))
   useSettings.setState({ search })
-}
-
-export const setModel = (model: ChatModel) => {
-  write(KEYS.model, model)
-  useSettings.setState({ model })
 }
 
 export const setSiderCollapsed = (siderCollapsed: boolean) => {

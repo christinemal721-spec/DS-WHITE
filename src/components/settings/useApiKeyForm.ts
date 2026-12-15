@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ApiError, verifyApiKey } from '../../services/api/client.js'
 import { classifyApiError } from '../../services/api/errors.js'
+import { useModels } from '../../services/models.js'
 import { setApiKey } from '../../services/settings.js'
 import { useTranslate } from '../../i18n/index.js'
 
@@ -37,6 +38,7 @@ export const useApiKeyForm = (onSaved?: () => void) => {
     try {
       await verifyApiKey(apiKey)
       setApiKey(apiKey)
+      void useModels.getState().load(true)
       setValue('')
       onSaved?.()
     } catch (e) {

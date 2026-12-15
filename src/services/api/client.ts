@@ -1,4 +1,7 @@
 import { translate, type TranslationMessage } from '../../i18n/index.js'
+import { loadFile } from '../chat/db.js'
+import { toSupportedImage } from '../imageFormat.js'
+import { resolveApiBase, resolveApiProtocol, useSettings } from '../settings.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
@@ -7,12 +10,10 @@ import type {
   FileObject,
   FilePurpose,
   MessageStreamEvent,
+  MessageUsage,
+  StopReason,
 } from './types.js'
 
-/** 构建期 API 地址，默认 https://api.deepseek.com；本地开发支持开发服务器代理 */
-export const API_ORIGIN = __API_ORIGIN__
-/** Anthropic 兼容接口的前缀 */
-const ANTHROPIC_BASE_URL = `${API_ORIGIN}/anthropic/v1`
 /** 引用 Files API 上传的图片、调用 Anthropic 兼容 Files API 时必须携带 */
 const FILES_BETA = 'files-api-2025-04-14'
 
@@ -91,7 +92,7 @@ const anthropicHeaders = (apiKey: string, beta: boolean): Record<string, string>
 
 /** 用 GET /models 校验 API Key（不产生费用） */
 export const verifyApiKey = async (apiKey: string, signal?: AbortSignal): Promise<void> => {
-  await request(`${API_ORIGIN}/models`, {
+  await request(`${resolveApiBase()}/models`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${apiKey}` },
     signal,
@@ -110,9 +111,9 @@ export type BalanceInfo = {
   balance_infos?: BalanceItem[]
 }
 
-/** 查询账户余额（不产生费用）。 */
+/** 查询 DeepSeek 官方账户余额（不产生费用）。 */
 export const fetchBalance = async (apiKey: string, signal?: AbortSignal): Promise<BalanceInfo> => {
-  const response = await request(`${API_ORIGIN}/user/balance`, {
+  const response = await request(`${resolveApiBase()}/user/balance`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${apiKey}` },
     signal,
@@ -135,7 +136,7 @@ export const uploadFile = async (
     form.append('purpose', purpose)
   }
   form.append('file', file)
-  const response = await request(`${ANTHROPIC_BASE_URL}/files`, {
+  const response = await request(`${resolveApiBase()}/anthropic/v1/files`, {
     method: 'POST',
     headers: anthropicHeaders(apiKey, true),
     body: form,
@@ -146,7 +147,7 @@ export const uploadFile = async (
 
 /** DELETE /anthropic/v1/files/{file_id} */
 export const deleteFile = async (apiKey: string, fileId: string): Promise<void> => {
-  await request(`${ANTHROPIC_BASE_URL}/files/${encodeURIComponent(fileId)}`, {
+  await request(`${resolveApiBase()}/anthropic/v1/files/${encodeURIComponent(fileId)}`, {
     method: 'DELETE',
     headers: anthropicHeaders(apiKey, true),
   })
@@ -168,7 +169,11 @@ export async function* streamMessage(
   body: CreateMessageRequest,
   signal: AbortSignal
 ): AsyncGenerator<MessageStreamEvent> {
-  const response = await request(`${ANTHROPIC_BASE_URL}/messages`, {
+  if (resolveApiProtocol() === 'openai') {
+    yield* streamOpenAi(apiKey, body, signal)
+    return
+  }
+  const response = await request(`${resolveApiBase()}/anthropic/v1/messages`, {
     method: 'POST',
     headers: {
       ...anthropicHeaders(apiKey, hasFile(body)),
@@ -208,4 +213,291 @@ export async function* streamMessage(
   }
   // 服务端没有提供错误内容时保持为空，不推测断流原因。
   throw new ApiError('interrupted', '')
+}
+
+// ---------- OpenAI 兼容的 /chat/completions 适配 ----------
+
+type OpenAiContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } }
+
+type OpenAiMessage = {
+  role: 'system' | 'user' | 'assistant'
+  content: string | OpenAiContentPart[]
+}
+
+type OpenAiChunk = {
+  id?: string
+  model?: string
+  choices?: {
+    delta?: {
+      content?: string | null
+      reasoning_content?: string | null
+      reasoning?: string | null
+    }
+    finish_reason?: string | null
+  }[]
+  usage?: {
+    prompt_tokens?: number
+    completion_tokens?: number
+    prompt_tokens_details?: { cached_tokens?: number }
+  }
+}
+
+const localFileId = (fileId: string) =>
+  fileId.startsWith('local:') ? fileId.slice('local:'.length) : fileId
+
+const blobToDataUrl = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error ?? new Error('read file failed'))
+    reader.readAsDataURL(blob)
+  })
+
+const imageDataUrl = async (fileId: string): Promise<string | null> => {
+  try {
+    const blob = await loadFile(localFileId(fileId))
+    if (!blob) {
+      return null
+    }
+    const ready = await toSupportedImage(blob, 'image')
+    return await blobToDataUrl(ready.blob)
+  } catch {
+    return null
+  }
+}
+
+const toOpenAiUserContent = async (
+  content: Extract<CreateMessageRequest['messages'][number], { role: 'user' }>['content']
+): Promise<string | OpenAiContentPart[]> => {
+  if (typeof content === 'string') {
+    return content
+  }
+  const parts: OpenAiContentPart[] = []
+  for (const block of content) {
+    if (block.type === 'text') {
+      if (block.text) {
+        parts.push({ type: 'text', text: block.text })
+      }
+    } else if (block.type === 'image') {
+      const url = await imageDataUrl(block.source.file_id)
+      parts.push(
+        url
+          ? { type: 'image_url', image_url: { url } }
+          : { type: 'text', text: '[图片附件无法读取，未发送]' }
+      )
+    } else {
+      parts.push({ type: 'text', text: '[文档附件未发送：当前接口不支持文档内容]' })
+    }
+  }
+  if (parts.every((part) => part.type === 'text')) {
+    return parts.map((part) => (part.type === 'text' ? part.text : '')).join('\n')
+  }
+  return parts
+}
+
+const toOpenAiMessages = async (body: CreateMessageRequest): Promise<OpenAiMessage[]> => {
+  const messages: OpenAiMessage[] = []
+  if (body.system.trim()) {
+    messages.push({ role: 'system', content: body.system })
+  }
+  for (const message of body.messages) {
+    if (message.role === 'latest_reminder') {
+      continue
+    }
+    if (message.role === 'user') {
+      messages.push({ role: 'user', content: await toOpenAiUserContent(message.content) })
+      continue
+    }
+    const text = message.content
+      .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+      .join('\n')
+    if (text) {
+      messages.push({ role: 'assistant', content: text })
+    }
+  }
+  return messages
+}
+
+const mapUsage = (usage: OpenAiChunk['usage']): MessageUsage | undefined => {
+  if (!usage) {
+    return undefined
+  }
+  const cached = usage.prompt_tokens_details?.cached_tokens ?? 0
+  const prompt = usage.prompt_tokens ?? 0
+  return {
+    input_tokens: Math.max(0, prompt - cached),
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: cached,
+    output_tokens: usage.completion_tokens ?? 0,
+  }
+}
+
+const mapFinishReason = (reason: string | null | undefined): StopReason => {
+  switch (reason) {
+    case 'length':
+      return 'max_tokens'
+    case 'tool_calls':
+    case 'function_call':
+      return 'tool_use'
+    case 'content_filter':
+      return 'refusal'
+    default:
+      return 'end_turn'
+  }
+}
+
+/**
+ * OpenAI 兼容的流式 Chat Completions：把通用请求转成 OpenAI messages，
+ * 再把增量翻译回应用内部使用的 Anthropic 风格事件。
+ */
+async function* streamOpenAi(
+  apiKey: string,
+  body: CreateMessageRequest,
+  signal: AbortSignal
+): AsyncGenerator<MessageStreamEvent> {
+  const messages = await toOpenAiMessages(body)
+  const settings = useSettings.getState()
+  const payload: Record<string, unknown> = { model: body.model, messages, stream: true }
+  // 硅基流动用 enable_thinking 在推理 / 非推理模式之间切换
+  if (settings.apiSource === 'siliconflow') {
+    payload.enable_thinking = body.thinking.type === 'enabled'
+  }
+  const response = await request(`${resolveApiBase()}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+    },
+    body: JSON.stringify(payload),
+    signal,
+  })
+  const contentType = response.headers.get('Content-Type') ?? ''
+  if (!response.body || !contentType.includes('text/event-stream')) {
+    throw await readErrorResponse(response, 'protocol', '')
+  }
+
+  let started = false
+  let nextIndex = 0
+  let currentIndex = -1
+  let currentKind: 'text' | 'thinking' | null = null
+  let finishReason: string | null = null
+  let usage: MessageUsage | undefined
+
+  const startMessage = (chunk: OpenAiChunk): MessageStreamEvent[] => {
+    if (started) {
+      return []
+    }
+    started = true
+    return [
+      {
+        type: 'message_start',
+        message: {
+          id: chunk.id ?? '',
+          model: chunk.model ?? body.model,
+          usage: mapUsage(chunk.usage),
+        },
+      },
+    ]
+  }
+
+  const openBlock = (kind: 'text' | 'thinking'): MessageStreamEvent[] => {
+    const events: MessageStreamEvent[] = []
+    if (currentKind) {
+      events.push({ type: 'content_block_stop', index: currentIndex })
+    }
+    const index = nextIndex++
+    events.push({
+      type: 'content_block_start',
+      index,
+      content_block:
+        kind === 'text'
+          ? { type: 'text', text: '' }
+          : { type: 'thinking', thinking: '', signature: '' },
+    })
+    currentKind = kind
+    currentIndex = index
+    return events
+  }
+
+  for await (const { data } of readServerSentEvents(response.body, signal)) {
+    if (data.trim() === '[DONE]') {
+      break
+    }
+    let payload: unknown
+    try {
+      payload = JSON.parse(data)
+    } catch {
+      continue
+    }
+    if (isErrorBody(payload)) {
+      throw new ApiError('stream', payload.error.message)
+    }
+    const chunk = payload as OpenAiChunk
+    for (const event of startMessage(chunk)) {
+      yield event
+    }
+    if (chunk.usage) {
+      usage = mapUsage(chunk.usage)
+    }
+    const choice = chunk.choices?.[0]
+    if (!choice) {
+      continue
+    }
+    if (choice.finish_reason) {
+      finishReason = choice.finish_reason
+    }
+    const delta = choice.delta
+    if (!delta) {
+      continue
+    }
+    const reasoning =
+      typeof delta.reasoning_content === 'string'
+        ? delta.reasoning_content
+        : typeof delta.reasoning === 'string'
+          ? delta.reasoning
+          : ''
+    if (reasoning) {
+      if (currentKind !== 'thinking') {
+        for (const event of openBlock('thinking')) {
+          yield event
+        }
+      }
+      yield {
+        type: 'content_block_delta',
+        index: currentIndex,
+        delta: { type: 'thinking_delta', thinking: reasoning },
+      }
+    }
+    if (typeof delta.content === 'string' && delta.content) {
+      if (currentKind !== 'text') {
+        for (const event of openBlock('text')) {
+          yield event
+        }
+      }
+      yield {
+        type: 'content_block_delta',
+        index: currentIndex,
+        delta: { type: 'text_delta', text: delta.content },
+      }
+    }
+  }
+
+  if (!started) {
+    yield { type: 'message_start', message: { id: '', model: body.model } }
+  }
+  if (currentKind) {
+    yield { type: 'content_block_stop', index: currentIndex }
+  }
+  yield {
+    type: 'message_delta',
+    delta: {
+      stop_reason: mapFinishReason(finishReason),
+      stop_sequence: null,
+    },
+    usage,
+  }
+  yield { type: 'message_stop' }
 }

@@ -678,7 +678,8 @@ export const MessageList = ({
     const keepVisible = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        if (!editor?.isConnected) {
+        // 用户主动跳到底部（或已经回到底部跟随）时不要再把编辑框拽回视野，否则两边会来回抢滚动位置
+        if (!editor?.isConnected || followRef.current) {
           return
         }
         const box = el.getBoundingClientRect()
@@ -873,6 +874,11 @@ export const MessageList = ({
     const el = getScrollEl()
     if (!el) {
       return
+    }
+    // 编辑提问时点「回到底部」：先放下编辑框焦点，避免键盘和编辑框把它一直拽回来
+    const active = document.activeElement
+    if (active instanceof HTMLTextAreaElement && columnRef.current?.contains(active)) {
+      active.blur()
     }
     haptic()
     followRef.current = true

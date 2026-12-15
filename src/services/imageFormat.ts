@@ -36,8 +36,71 @@ export const sniffSupportedImage = async (blob: Blob): Promise<string> => {
 
 export const isSupportedImageType = (type: string) => SUPPORTED.has(type)
 
+/**
+ * 手机相机常见的 MPO（Multi-Picture Object）文件：外层是 JPEG，但里面带 MPF 段和多张图。
+ * 浏览器通常认成 image/jpeg，发出去却被服务端判成「图片格式实际是 mpo，与声明的 image/jpeg 不符」。
+ * 这里只解析 JPEG 的段头（到 SOS 为止），遇到 APP2 + "MPF\0" 就认定需要重新编码。
+ */
+const isMpoJpeg = async (blob: Blob): Promise<boolean> => {
+  const bytes = new Uint8Array(await blob.slice(0, 256 * 1024).arrayBuffer())
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+    return false
+  }
+  let offset = 2
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1
+      continue
+    }
+    let marker = bytes[offset + 1]
+    while (marker === 0xff) {
+      offset += 1
+      marker = bytes[offset + 1]
+    }
+    if (marker === 0xd9 || marker === 0xda) {
+      return false
+    }
+    if (marker === 0x01 || marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7)) {
+      offset += 2
+      continue
+    }
+    const length = (bytes[offset + 2] << 8) | bytes[offset + 3]
+    if (length < 2) {
+      return false
+    }
+    if (marker === 0xe2 && length >= 6) {
+      const data = offset + 4
+      if (
+        bytes[data] === 0x4d &&
+        bytes[data + 1] === 0x50 &&
+        bytes[data + 2] === 0x46 &&
+        bytes[data + 3] === 0x00
+      ) {
+        return true
+      }
+    }
+    offset += 2 + length
+  }
+  return false
+}
+
 /** 最长边：模型要求长、宽都不超过 4096 像素；再大也看不出区别，还容易超出 iOS 的画布上限 */
 const MAX_SIDE = 4096
+
+/** 复用旧 file_id 前检查本地原图是否超过上传尺寸上限；解不开时返回 undefined，保留原 ID。 */
+export const isOversizedImage = async (blob: Blob): Promise<boolean | undefined> => {
+  let decoded: Awaited<ReturnType<typeof decode>>
+  try {
+    decoded = await decode(blob)
+  } catch {
+    return undefined
+  }
+  try {
+    return Math.max(decoded.width, decoded.height) > MAX_SIDE
+  } finally {
+    decoded.close()
+  }
+}
 
 const decode = async (blob: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> => {
   try {
@@ -127,17 +190,18 @@ export const toSupportedImage = async (
   name: string
 ): Promise<{ blob: Blob; name: string }> => {
   const type = await sniffSupportedImage(blob)
+  const mpo = type === 'image/jpeg' ? await isMpoJpeg(blob) : false
   let decoded: Awaited<ReturnType<typeof decode>>
   try {
     decoded = await decode(blob)
   } catch {
-    if (type) {
+    if (type && !mpo) {
       return { blob: blob.type === type ? blob : new Blob([blob], { type }), name }
     }
     throw new UnsupportedImageError()
   }
   try {
-    if (type && Math.max(decoded.width, decoded.height) <= MAX_SIDE) {
+    if (type && !mpo && Math.max(decoded.width, decoded.height) <= MAX_SIDE) {
       return { blob: blob.type === type ? blob : new Blob([blob], { type }), name }
     }
     return await reencode(decoded, name, type === 'image/png' || type === 'image/gif' || type === 'image/webp')

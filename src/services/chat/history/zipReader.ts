@@ -1,8 +1,13 @@
 import { Inflate } from 'fflate'
 
 const READ_CHUNK_BYTES = 256 * 1024
+const READ_WINDOW_BYTES = 512 * 1024
 // 控制每轮同步解压的工作量；输出交给调用方保存后才继续读取。
 const INFLATE_CHUNK_BYTES = 8 * 1024
+
+type ReadWindow = { start: number; bytes: Uint8Array<ArrayBuffer> }
+// 会话 JSON 和图片可能分处两段，分别保留最近的读窗口。
+const fileWindows = new WeakMap<File, ReadWindow[]>()
 
 /** ZIP 结构损坏或使用了不支持的特性 */
 export class ArchiveError extends Error {
@@ -18,7 +23,14 @@ const invalid = (): never => {
 
 /** 本地文件头签名 PK\x03\x04，用于在解析前区分 ZIP 与其他文件。 */
 export const isZipFile = async (file: File) => {
-  const bytes = new Uint8Array(await file.slice(0, 4).arrayBuffer())
+  if (file.size < 4) {
+    return false
+  }
+  const cached = fileWindows.get(file)?.find((window) => window.start === 0)
+  const bytes =
+    cached && cached.bytes.length >= 4
+      ? cached.bytes.subarray(0, 4)
+      : new Uint8Array(await file.slice(0, 4).arrayBuffer())
   return bytes.length === 4 && bytes.every((byte, index) => byte === [0x50, 0x4b, 3, 4][index])
 }
 
@@ -36,11 +48,47 @@ const readBytes = async (file: File, start: number, length: number) => {
   if (start < 0 || length < 0 || start + length > file.size) {
     invalid()
   }
-  const bytes = new Uint8Array(await file.slice(start, start + length).arrayBuffer())
-  if (bytes.length !== length) {
+  if (length === 0) {
+    return new Uint8Array(0)
+  }
+  const windows = fileWindows.get(file) ?? []
+  const cached = windows.find(
+    (window) => start >= window.start && start <= window.start + window.bytes.length
+  )
+  if (cached && cached !== windows[0]) {
+    windows.reverse()
+  }
+  const other = cached ? windows[1] : windows[0]
+  const saveWindow = (window: ReadWindow) =>
+    fileWindows.set(file, other ? [window, other] : [window])
+  if (cached) {
+    const cachedEnd = cached.start + cached.bytes.length
+    if (start >= cached.start && start + length <= cachedEnd) {
+      const offset = start - cached.start
+      return cached.bytes.subarray(offset, offset + length)
+    }
+    if (start >= cached.start && start < cachedEnd) {
+      const head = cached.bytes.subarray(start - cached.start)
+      const remaining = length - head.length
+      const readLength = Math.min(file.size - cachedEnd, Math.max(READ_WINDOW_BYTES, remaining))
+      const tail = new Uint8Array(await file.slice(cachedEnd, cachedEnd + readLength).arrayBuffer())
+      if (tail.length !== readLength) {
+        invalid()
+      }
+      saveWindow({ start: cachedEnd, bytes: tail })
+      const merged = new Uint8Array(length)
+      merged.set(head, 0)
+      merged.set(tail.subarray(0, remaining), head.length)
+      return merged
+    }
+  }
+  const readLength = Math.min(file.size - start, Math.max(READ_WINDOW_BYTES, length))
+  const bytes = new Uint8Array(await file.slice(start, start + readLength).arrayBuffer())
+  if (bytes.length !== readLength) {
     invalid()
   }
-  return bytes
+  saveWindow({ start, bytes })
+  return bytes.subarray(0, length)
 }
 
 const MAX32 = 0xffffffff
@@ -125,7 +173,14 @@ type Entry = {
   offset: number
 }
 
-const readDirectory = async (file: File): Promise<{ entries: Entry[]; offset: number }> => {
+type Directory = { entries: Entry[]; offset: number }
+const directories = new WeakMap<File, Directory>()
+
+const readDirectory = async (file: File): Promise<Directory> => {
+  const cached = directories.get(file)
+  if (cached) {
+    return cached
+  }
   if (file.size < 22) {
     invalid()
   }
@@ -247,7 +302,9 @@ const readDirectory = async (file: File): Promise<{ entries: Entry[]; offset: nu
   if (cursor !== size) {
     invalid()
   }
-  return { entries: entries.sort((a, b) => a.offset - b.offset), offset }
+  const result = { entries: entries.sort((a, b) => a.offset - b.offset), offset }
+  directories.set(file, result)
+  return result
 }
 
 const readEntryOffset = async (file: File, entry: Entry, boundary: number) => {
@@ -376,7 +433,7 @@ const normalizeEntries = (entries: Entry[]) => {
 export async function* readArchive(file: File): AsyncGenerator<ArchiveEntry> {
   const directory = await readDirectory(file)
   // 每个条目的数据边界按文件里的实际位置算，和读取顺序无关
-  const byOffset = directory.entries.toSorted((a, b) => a.offset - b.offset)
+  const byOffset = [...directory.entries].sort((a, b) => a.offset - b.offset)
   const boundaries = new Map(
     byOffset.map((entry, index) => [entry, byOffset[index + 1]?.offset ?? directory.offset])
   )
@@ -433,6 +490,7 @@ export async function* readArchive(file: File): AsyncGenerator<ArchiveEntry> {
       invalid()
     }
   }
+  fileWindows.delete(file)
 }
 
 /** 读出整个条目：会话 JSON 需要完整解析，图片需要识别类型后整张保存。 */

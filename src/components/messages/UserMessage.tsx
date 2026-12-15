@@ -2,6 +2,7 @@ import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
+import { getFileViewType, isImage } from '../../services/attachments.js'
 import { IconEditOutline16, IconEllipsisOutline16, IconTrashThin16 } from '../base/icons.js'
 import { Menu } from '../base/Menu.js'
 import { editMessage, retryUpload } from '../../services/chat/store.js'
@@ -73,7 +74,8 @@ export const UserMessage = memo(function UserMessage({
         <div
           className={clsx(
             styles.files,
-            message.files.some((file) => !file.isImage) && styles.filesWithDocuments
+            message.files.some((file) => !isImage(getFileViewType(file.name))) &&
+              styles.filesWithDocuments
           )}
         >
           {message.files.map((file) => (

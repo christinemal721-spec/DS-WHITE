@@ -1,10 +1,11 @@
-/**
+﻿/**
  * Messages API（Anthropic 兼容格式）协议类型，只取本应用用到的部分。
  * 文档：https://api-docs.deepseek.com/zh-cn/api/create-message
  * 声明 deepseek_web_search / deepseek_read_url 或设置 safety_check.level 为 high 时进入扩展模式。
  */
 
-export type ChatModel = 'deepseek-flash' | 'deepseek-v4-pro'
+/** 模型名：默认是 DeepSeek 的 flash / pro，也允许在设置里填任意自定义模型名 */
+export type ChatModel = string
 
 // ---------- 响应：内容块 ----------
 

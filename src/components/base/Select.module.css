@@ -77,6 +77,14 @@
     0 12px 32px 0 rgba(0, 0, 0, 0.08);
 }
 
+.groupLabel {
+  padding: 8px 10px 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
 .option {
   box-sizing: border-box;
   display: flex;
