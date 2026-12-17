@@ -2,21 +2,10 @@ import { useDrafts } from './chat/drafts.js'
 import { checkStorage } from './storageHealth.js'
 import { hasPendingWrites, useChatStore } from './chat/store.js'
 
-/**
- * PWA 壳：注册 Service Worker、申请持久存储，并处理「网站更新了，页面还是旧的」。
- *
- * 手机上的桌面网页切到后台不会被关掉，回来时还在跑旧代码；旧代码按需加载的文件
- * 在新版网站上已经不存在，会报「Loading chunk … failed」。所以：
- * 1. 回到页面时检查更新；
- * 2. 新版本接管后，没有在生成回答、输入框也是空的，就刷新到新版；否则等下次切到后台再刷新；
- * 3. 兜底：碰到这类加载失败，自动刷新一次（一分钟内最多一次，避免循环）。
- * 对话都在 IndexedDB 里，刷新不会丢；只有没发出去的草稿在内存里，所以有草稿时不刷新。
- */
-
+// A newly activated worker serves the next navigation. Do not reload a live
+// conversation on visibility changes. Stale lazy chunks still use guarded recovery.
 const RELOAD_KEY = 'chat-demo:stale-reload'
 const RELOAD_GUARD_MS = 60_000
-/** 切回页面后这么久之内，用户还没开始操作，可以直接刷新 */
-const RESUME_WINDOW_MS = 4_000
 const CHECK_INTERVAL_MS = 30 * 60_000
 
 const STALE_CHUNK =
@@ -78,29 +67,10 @@ export const reloadForStaleChunk = (error: unknown) => {
   }
 }
 
-let resumedAt = performance.now()
 let updatePending = false
-
-const applyUpdate = () => {
-  updatePending = false
-  reload()
-}
 
 export const setupPwa = () => {
   if ('serviceWorker' in navigator) {
-    // 首次安装时也会触发 controllerchange，那不算更新
-    const hadController = Boolean(navigator.serviceWorker.controller)
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController) {
-        return
-      }
-      if (performance.now() - resumedAt < RESUME_WINDOW_MS && isIdle()) {
-        applyUpdate()
-      } else {
-        updatePending = true
-      }
-    })
-
     window.addEventListener('load', () => {
       navigator.serviceWorker
         .register('./sw.js')
@@ -108,11 +78,11 @@ export const setupPwa = () => {
           const check = () => void registration.update().catch(() => {})
           document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
-              resumedAt = performance.now()
               check()
             } else if (updatePending && isIdle()) {
               // 切到后台时静默换成新版，回来就是新的
-              applyUpdate()
+              updatePending = false
+              reload()
             }
           })
           setInterval(check, CHECK_INTERVAL_MS)

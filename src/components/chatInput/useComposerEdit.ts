@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState, type RefObject } from 'react'
+import { EditAnchorContext } from '../messages/scrollContext.js'
+import { useContext, useLayoutEffect, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { UserMessage } from '../../services/chat/types.js'
 import { clearDraft, setDraftText } from '../../services/chat/drafts.js'
@@ -12,6 +13,10 @@ export const startEdit: Start = (session, message) => receiver?.(session, messag
 
 export function useComposerEdit(sessionId: string | null, input: RefObject<HTMLTextAreaElement | null>) {
   const [edit, setEdit] = useState<Edit | null>(null)
+  const anchor = useContext(EditAnchorContext)
+  useLayoutEffect(() => {
+    if (edit) return anchor(edit.id)
+  }, [anchor, edit?.id])
   const key = 'ocean:edit:' + sessionId
   const finish = () => {
     clearDraft(key)

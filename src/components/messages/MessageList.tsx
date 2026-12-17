@@ -25,7 +25,7 @@ import { IconChevronDownOutline14 } from '../base/icons.js'
 import { closeSearchPanel } from '../search/searchPanelState.js'
 import { AssistantMessage } from './AssistantMessage.js'
 import { MessageErrorBoundary } from './MessageErrorBoundary.js'
-import { ScrollToBottomContext } from './scrollContext.js'
+import { EditAnchorContext, ScrollToBottomContext } from './scrollContext.js'
 import { UserMessage } from './UserMessage.js'
 import { validCompaction } from '../../services/chat/compaction.js'
 import { estimateTokens } from '../../services/chat/context.js'
@@ -640,83 +640,59 @@ export const MessageList = ({
 
   useEffect(closeSearchPanel, [session.id, lastMessageId])
 
-  // 编辑某条提问时：键盘弹出、编辑框变高，都把整个编辑区（含「取消 / 发送」）留在可见范围里。
-  // 编辑期间暂停贴底跟随，不然键盘一顶，列表又被拉回最底部，编辑框就被推出屏幕。
-  useEffect(() => {
+  // Only lift an obscured source message. A deliberate scroll releases the anchor.
+  const anchorEdit = useCallback((id: string) => {
     const el = getScrollEl()
-    const column = columnRef.current
-    if (!el || !column) {
-      return
-    }
-    let editor: HTMLElement | null = null
+    const footer = containerRef.current?.querySelector<HTMLElement>('[data-ocean-footer]')
+    const source = columnRef.current?.querySelector<HTMLElement>(`[data-msg="${CSS.escape(id)}"]`)
+    if (!el || !source || !footer) return
+
+    jumpPinRef.current?.()
+    const following = followRef.current
+    followRef.current = false
+    let released = false
     let frame = 0
-    const keepVisible = () => {
+    const viewport = window.visualViewport
+    const align = () => {
+      if (released || !source.isConnected) return
+      const limit = Math.min(
+        el.getBoundingClientRect().bottom,
+        footer.getBoundingClientRect().top,
+        viewport ? viewport.offsetTop + viewport.height : Infinity
+      )
+      const bottom = source.getBoundingClientRect().bottom
+      if (bottom <= limit) return
+      el.scrollTop += bottom - limit + 8
+      writtenTopRef.current = el.scrollTop
+      lastTopRef.current = el.scrollTop
+    }
+    const schedule = () => {
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        // 用户主动跳到底部（或已经回到底部跟随）时不要再把编辑框拽回视野，否则两边会来回抢滚动位置
-        if (!editor?.isConnected || followRef.current) {
-          return
-        }
-        const box = el.getBoundingClientRect()
-        // 键盘弹出时，可见区域的底部以视觉视口为准
-        const viewport = window.visualViewport
-        const visibleBottom = Math.min(
-          box.bottom,
-          viewport ? viewport.offsetTop + viewport.height : box.bottom
-        )
-        const rect = editor.getBoundingClientRect()
-        const margin = 12
-        let delta = 0
-        if (rect.bottom > visibleBottom - margin) {
-          delta = rect.bottom - visibleBottom + margin
-        }
-        // 编辑区比可见高度还高时，优先保证顶部（正在打字的那几行）看得见
-        if (rect.top - delta < box.top + margin) {
-          delta = rect.top - box.top - margin
-        }
-        if (Math.abs(delta) > 0.5) {
-          el.scrollTop += delta
-          writtenTopRef.current = el.scrollTop
-          lastTopRef.current = el.scrollTop
-        }
-      })
+      frame = requestAnimationFrame(align)
     }
-    const onFocusIn = (event: FocusEvent) => {
-      const target = event.target
-      if (!(target instanceof HTMLTextAreaElement)) {
-        return
-      }
-      editor =
-        target.closest<HTMLElement>('[data-msg]')?.querySelector<HTMLElement>('[data-editor]') ??
-        target
-      followRef.current = false
-      keepVisible()
-      // iOS 键盘动画结束后视口才稳定，再补两次
-      setTimeout(keepVisible, 300)
-      setTimeout(keepVisible, 600)
+    const resize = new ResizeObserver(schedule)
+    resize.observe(el)
+    resize.observe(footer)
+    resize.observe(source)
+    viewport?.addEventListener('resize', schedule)
+    viewport?.addEventListener('scroll', schedule)
+    const release = () => {
+      released = true
+      cancelAnimationFrame(frame)
+      resize.disconnect()
+      viewport?.removeEventListener('resize', schedule)
+      viewport?.removeEventListener('scroll', schedule)
+      el.removeEventListener('wheel', release)
+      el.removeEventListener('touchmove', release)
+      columnRef.current?.removeEventListener('pointerdown', release)
     }
-    const onFocusOut = (event: FocusEvent) => {
-      if (event.target instanceof HTMLTextAreaElement) {
-        editor = null
-      }
-    }
-    const onChange = () => {
-      if (editor) {
-        keepVisible()
-      }
-    }
-    const observer = new ResizeObserver(onChange)
-    observer.observe(el)
-    observer.observe(column)
-    column.addEventListener('focusin', onFocusIn)
-    column.addEventListener('focusout', onFocusOut)
-    window.visualViewport?.addEventListener('resize', onChange)
+    el.addEventListener('wheel', release, { passive: true })
+    el.addEventListener('touchmove', release, { passive: true })
+    columnRef.current?.addEventListener('pointerdown', release)
+    schedule()
     return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      column.removeEventListener('focusin', onFocusIn)
-      column.removeEventListener('focusout', onFocusOut)
-      window.visualViewport?.removeEventListener('resize', onChange)
+      if (!released && following) followRef.current = true
+      release()
     }
   }, [getScrollEl])
 
@@ -985,7 +961,7 @@ export const MessageList = ({
             ) : null}
           </div>
         </div>
-        {footer}
+        <EditAnchorContext.Provider value={anchorEdit}>{footer}</EditAnchorContext.Provider>
         <div ref={jumpAnchorRef} className={styles.jumpAnchor}>
           <button
             type="button"
