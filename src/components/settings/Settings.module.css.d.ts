@@ -37,9 +37,6 @@ declare const styles: {
   readonly "credits": string;
   readonly "creditList": string;
   readonly "creditItem": string;
-  readonly "creditLogo": string;
-  readonly "creditDark": string;
-  readonly "creditLight": string;
   readonly "copyright": string;
   readonly "apiKeyActions": string;
   readonly "apiKeyConfirm": string;

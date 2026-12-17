@@ -1,3 +1,4 @@
+import { useTheme } from '../../app/theme.js'
 import { Switch } from '../base/Switch.js'
 import {
   toggleReadAloud,
@@ -801,6 +802,33 @@ const CREDITS = [
   { key: 'python', name: 'Python', height: 36 },
 ] as const
 
+const CreditLogo = ({ item }: { item: (typeof CREDITS)[number] }) => {
+  const theme = useTheme()
+  const codex = item.key === 'codex'
+  const src = 'icons/credits/' + item.key + (codex ? '' : '-' + theme) + '.png?v=2'
+  const [loaded, setLoaded] = useState('')
+  const ready = loaded === src
+  return (
+    <span className={codex ? 'wm-codex-credit' : 'wm-credit-brand'}>
+      <img
+        key={src}
+        src={src}
+        alt={ready && !codex ? item.name : ''}
+        height={item.height}
+        draggable={false}
+        style={{ display: ready ? 'block' : 'none' }}
+        onLoad={event => {
+          if (event.currentTarget.naturalWidth > 0) {
+            setLoaded(src)
+          }
+        }}
+        onError={() => setLoaded('')}
+      />
+      {(!ready || codex) && item.name}
+    </span>
+  )
+}
+
 /** 通用设置最下方：开发清单。点开展示开发用到的工具标志与版权说明 */
 const DevCreditsSetting = () => {
   const t = useTranslate()
@@ -837,36 +865,7 @@ const DevCreditsSetting = () => {
                 data-motion="rise"
                 style={{ animationDelay: `${80 + index * 60}ms` }}
               >
-                {item.key === 'codex' ? (
-                  <span className="wm-codex-credit">
-                    <img
-                      src="icons/credits/codex.png"
-                      alt=""
-                      height={item.height}
-                      width={item.height}
-                      draggable={false}
-                    />
-                    {item.name}
-                  </span>
-                ) : (
-                  <>
-                    <img
-                      className={clsx(styles.creditLogo, styles.creditLight)}
-                      src={`icons/credits/${item.key}-light.png`}
-                      alt={item.name}
-                      style={{ height: item.height }}
-                      draggable={false}
-                    />
-                    <img
-                      className={clsx(styles.creditLogo, styles.creditDark)}
-                      src={`icons/credits/${item.key}-dark.png`}
-                      alt=""
-                      aria-hidden="true"
-                      style={{ height: item.height }}
-                      draggable={false}
-                    />
-                  </>
-                )}
+                <CreditLogo item={item} />
               </li>
             ))}
           </ul>

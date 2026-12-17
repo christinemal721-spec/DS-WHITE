@@ -625,25 +625,17 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white-accent) 12%, transparent);
 }
 
-.creditLogo {
-  display: block;
-  width: auto;
+:global(.wm-credit-brand) {
   max-width: 78%;
+  font: 600 21px/1.2 system-ui, sans-serif;
+  color: var(--dsw-alias-label-primary);
+}
+
+:global(.wm-credit-brand) img {
+  width: auto;
+  max-width: 100%;
   object-fit: contain;
-  user-select: none;
   -webkit-user-drag: none;
-}
-
-.creditDark {
-  display: none;
-}
-
-:global([data-ds-dark-theme]) .creditLight {
-  display: none;
-}
-
-:global([data-ds-dark-theme]) .creditDark {
-  display: block;
 }
 
 .copyright {
