@@ -1,20 +1,20 @@
 /* WHITE PWA shell cache. API requests are never cached; only same-origin app assets. */
 const PREFIX = 'white-pwa-'
-const CACHE = PREFIX + 'v96'
+const CACHE = PREFIX + 'v97'
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
+  './icons/ocean-192.png?v=ice',
+  './icons/ocean-512.png?v=ice',
+  './icons/ocean-180.png?v=ice',
 ]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   )
 })
@@ -42,16 +42,21 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
+  // Keep the retired preview URL out of the main offline shell.
+  if (url.href.startsWith(new URL('./ocean/', self.registration.scope).href)) return
+
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy))
+          if (response.ok) {
+            const copy = response.clone()
+            caches.open(CACHE).then((cache) => cache.put('./index.html', copy))
+          }
           return response
         })
         .catch(() =>
-          caches.match('./index.html').then((cached) => cached || caches.match('./'))
+          caches.open(CACHE).then((cache) => cache.match('./index.html').then((cached) => cached || cache.match('./')))
         )
     )
     return

@@ -30,17 +30,15 @@
 .bubble {
   max-width: calc(100% - 88px);
   box-sizing: border-box;
-  padding: 10px 16px;
+  padding: 11px 17px;
   border-radius: 22px 22px 8px 22px;
   font-size: calc(16px * var(--white-font-scale, 1));
-  line-height: calc(24px * var(--white-font-scale, 1));
+  line-height: calc(26px * var(--white-font-scale, 1));
   color: var(--white-bubble-ink);
   /* 签名渐变铺满：冰蓝到靛蓝的底 + 同色系细边，浅色带轻投影、深色带冷光 */
-  border: 1px solid transparent;
-  background:
-    var(--white-bubble-fill) padding-box,
-    var(--white-bubble-rim) border-box;
-  box-shadow: var(--white-bubble-glow);
+  border: 0;
+  background: var(--white-bubble-fill);
+  box-shadow: none;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -90,7 +88,7 @@
   box-sizing: border-box;
   min-height: 44px;
   max-height: 202px;
-  padding: 10px 16px;
+  padding: 11px 17px;
   border: none;
   outline: none;
   resize: none;

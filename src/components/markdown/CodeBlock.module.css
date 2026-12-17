@@ -7,12 +7,17 @@
 }
 
 .actions {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
 
 .name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin-left: 8px;
   color: var(--dsw-alias-label-primary);
   font-family: var(--ds-font-family-code);
@@ -25,7 +30,7 @@
   align-items: center;
   gap: 3px;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 clamp(5px, 1.8vw, 10px);
   border: none;
   border-radius: 8px;
   background: transparent;

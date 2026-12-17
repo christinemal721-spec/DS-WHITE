@@ -12,21 +12,32 @@ export { BackupError }
 let backupQueue: Promise<unknown> = Promise.resolve()
 
 const enqueueBackup = <T>(run: () => Promise<T>): Promise<T> => {
-  const task = backupQueue.then(run)
+  // Staging stores are shared by all tabs on this origin.
+  const task = backupQueue.then(() =>
+    navigator.locks ? navigator.locks.request('chat-demo:history-archive', run) : run()
+  )
   backupQueue = task.catch(() => {})
   return task
 }
 
 const backupFileName = (date: Date) => `deepseek_data-${formatDate(date)}.zip`
 
-const createHistoryExport = async (
-  only?: string
-): Promise<{ name: string; blob: Blob }> => {
+const createHistoryExport = async (only?: string): Promise<{ name: string; blob: Blob }> => {
   // 列表和已加载内容保留导出开始时的快照；未打开的会话逐条读取，不填满详情缓存。
   const { sessionCache } = useChatStore.getState()
   const sessions: SessionSummary[] = useChatStore
     .getState()
     .sessions.filter((session) => !only || session.id === only)
+  if (!sessions.length) {
+    throw new BackupError('backupEmptyHistory')
+  }
+  if (!only) {
+    const disk = await db.inspectHistory()
+    const ids = new Set(sessions.map((row) => row.id))
+    if (disk.length !== ids.size || disk.some((row) => !ids.has(row.id))) {
+      throw new BackupError('historyChanged')
+    }
+  }
   async function* readSessions(): AsyncGenerator<Session> {
     for (const summary of sessions) {
       const session = Object.hasOwn(sessionCache, summary.id)
@@ -104,21 +115,25 @@ export const importHistory = (file: File, options: ImportOptions = {}): Promise<
     void navigator.storage?.persist?.().catch(() => false)
     // 覆盖前先留一份完整快照；保存失败就不导入，避免不可逆丢失。
     // 当前没有任何对话时没有可丢的东西，跳过快照（也省下一份空间）。
+    let snapshot: db.StoredBackup | undefined
     if (!options.skipSnapshot && useChatStore.getState().sessions.length > 0) {
       try {
-        const snapshot = await createHistoryExport()
-        await db.saveBackup({ id: 'pre-import', ...snapshot, createdAt: Date.now() })
+        snapshot = { id: 'pre-import', ...(await createHistoryExport()), createdAt: Date.now() }
       } catch (error) {
+        if (error instanceof BackupError) {
+          throw error
+        }
         db.reportStorageError('pre-import snapshot')(error)
         throw new BackupError('backupSnapshotFailed')
       }
     }
-    return replaceHistory(() => importArchive(file, options.onProgress)).catch(explainStorage)
+    return replaceHistory(() => importArchive(file, options.onProgress), { snapshot }).catch(
+      explainStorage
+    )
   })
 
 /** 是否存在可恢复的导入前快照。 */
-export const hasPreImportBackup = async (): Promise<boolean> =>
-  Boolean(await db.loadBackup())
+export const hasPreImportBackup = async (): Promise<boolean> => Boolean(await db.loadBackup())
 
 /** 把最近一次导入前快照重新导入；覆盖当前数据，但不会删掉快照本身。 */
 export const restorePreImportBackup = (): Promise<number> =>
@@ -137,6 +152,8 @@ export const restorePreImportBackup = (): Promise<number> =>
 export const clearHistory = (): Promise<void> =>
   enqueueBackup(async () => {
     const snapshot = await createHistoryExport()
-    await db.saveBackup({ id: 'pre-import', ...snapshot, createdAt: Date.now() })
-    await replaceHistory(async () => {})
+    await replaceHistory(async () => {}, {
+      allowEmpty: true,
+      snapshot: { id: 'pre-import', ...snapshot, createdAt: Date.now() },
+    })
   })

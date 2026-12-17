@@ -112,7 +112,9 @@
 
 .jumpButton {
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: calc(var(--footer-height, 120px) + 12px);
   display: flex;
   align-items: center;
@@ -132,25 +134,22 @@
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 8px) scale(0.92);
-  transition:
-    opacity 0.2s var(--ds-ease-in-out),
-    transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: opacity 0.2s ease-out;
 
   svg {
     width: 16px;
     height: 16px;
   }
+}
 
-  &:active {
-    transform: translate(-50%, 0) scale(0.9);
-  }
+/* Keep the pulse visible if scrolling reaches the bottom before it finishes. */
+.jumpButton[data-press-feedback] {
+  opacity: 1;
 }
 
 .jumpVisible {
   opacity: 1;
   pointer-events: auto;
-  transform: translate(-50%, 0) scale(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -275,3 +274,11 @@
     background-color: transparent;
   }
 }
+
+.jumpButton[data-generating]::after{content:'';position:absolute;top:0;right:0;width:8px;height:8px;background:var(--white-accent);border-radius:50%;border:2px solid var(--dsw-alias-bg-base)}
+@media(prefers-reduced-motion:no-preference){
+ .column{animation:reading-in 150ms ease-out}
+ .jumpButton[data-generating]::after{animation:reply-pulse 1.5s ease-in-out infinite}
+}
+@keyframes reading-in{from{opacity:.35}}
+@keyframes reply-pulse{50%{opacity:.5;transform:scale(.8)}}

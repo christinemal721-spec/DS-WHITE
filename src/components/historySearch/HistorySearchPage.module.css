@@ -33,10 +33,8 @@
 /* 选中结果：不缩回按钮，原地淡出 */
 .fade {
   clip-path: inset(0 0 0 0 round 0);
-  filter: blur(6px);
   transition:
     opacity 220ms var(--white-ease-in),
-    filter 220ms var(--white-ease-in),
     visibility 0s linear 240ms;
 }
 
@@ -47,13 +45,11 @@
   width: 100%;
   max-width: 720px;
   height: 100%;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--search-safe, env(safe-area-inset-top, 0px));
   opacity: 0;
-  filter: blur(6px);
   transform: translateY(14px);
   transition:
     opacity 160ms var(--white-ease-in),
-    filter 160ms var(--white-ease-in),
     transform 200ms var(--white-ease-in);
 }
 
@@ -63,7 +59,6 @@
   transform: none;
   transition:
     opacity 300ms var(--white-ease-out) 90ms,
-    filter 320ms var(--white-ease-out) 90ms,
     transform 380ms var(--white-ease-out) 60ms;
 }
 

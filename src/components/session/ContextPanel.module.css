@@ -178,11 +178,11 @@
 }
 
 .meter_normal {
-  background: linear-gradient(90deg, var(--white-mid, #8c9eff), var(--white-indigo, #5c6bfe));
+  background: linear-gradient(90deg, #8c9eff, #5c6bfe);
 }
 
 :global(body[data-ds-dark-theme]) .meter_normal {
-  background: linear-gradient(90deg, var(--white-ice, #bdd8fd), var(--white-mid, #8c9eff));
+  background: linear-gradient(90deg, #bdd8fd, #8c9eff);
   box-shadow: 0 0 10px rgba(140, 158, 255, 0.45);
 }
 
@@ -281,10 +281,6 @@
     cursor: pointer;
   }
 
-  button:active {
-    transform: scale(0.92);
-  }
-
   input {
     width: 58px;
     height: 32px;
@@ -309,7 +305,8 @@
 
 .quick {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
   margin-top: 10px;
 
@@ -328,10 +325,6 @@
     transition:
       background-color 160ms ease,
       color 160ms ease;
-  }
-
-  button:active {
-    transform: scale(0.96);
   }
 }
 
@@ -417,42 +410,6 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-.switch {
-  position: relative;
-  flex-shrink: 0;
-  width: 50px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 15px;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent);
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
-
-  span {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-    transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.35, 1);
-  }
-}
-
-.switchOn {
-  background: var(--white-accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--white-accent) 40%, transparent);
-
-  span {
-    transform: translateX(20px);
-  }
-}
-
 /* 两种压缩同时开着时的说明 */
 .stackNote {
   margin: 10px 0 0;
@@ -509,7 +466,8 @@
 
 .segment {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 0 14px 10px;
   padding: 3px;
@@ -703,3 +661,50 @@
     width: 100%;
   }
 }
+
+.panel .stepper button:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+.panel .stepper {
+  flex-shrink: 0;
+}
+.panel .quick button {
+  height: 36px;
+}
+.panel .rangeCard {
+  border: 0;
+}
+.panel .cardHead {
+  flex-wrap: wrap;
+}
+.panel .cardSub {
+  line-height: 18px;
+}
+.panel .clearAll {
+  padding-inline: 5px;
+}
+.panel .segment button {
+  height: 36px;
+}
+
+.panel .quick button,
+.panel .segment button { height:32px }
+.panel .stepper { min-width:0; flex:0 1 138px }
+.panel .stepper input { flex:1; min-width:44px }
+.panel .stepper button { flex:0 1 40px; min-width:30px }
+.rangeTitle { flex-wrap:wrap; gap:0 8px }
+.rangeTitle > * { white-space:nowrap }
+.rangeTitle:lang(en) > * { white-space:normal }
+.stepRow:lang(en) .stepper { flex-basis:120px }
+.head:lang(en) { gap:4px; padding-inline:12px }
+@media(max-width:374px) {
+  .stepRow {gap:6px}
+  .stepWord {font-size:13px}
+}
+@media(max-width:339px) {
+  .stepRow {flex-wrap:wrap}
+  .stepWord:first-child {flex-basis:100%}
+}
+.stepRow:lang(en) {flex-wrap:wrap;gap:6px}
+.stepRow:lang(en) .stepWord:first-child {flex-basis:100%}

@@ -126,7 +126,7 @@ export const ReplyArea = memo(function ReplyArea({
               titleActive && styles.sparkIcon
             )}
           >
-            <IconThinkOutline16 />
+            <IconThinkOutline16 active={titleActive} />
           </span>
           <span className={clsx(styles.titleText, titleActive && styles.shimmer)}>{title}</span>
           <span className={clsx(styles.chevron, !open && styles.chevronClosed)}>

@@ -1,4 +1,5 @@
-﻿import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { backupsPaused, recordHistory } from '../storageHealth.js'
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 
 /** IndexedDB 存储结构版本；新增或调整存储、索引时递增。 */
@@ -65,9 +66,26 @@ const abortTransaction = (tx: { abort(): void }) => {
 // 每个操作拿到连接后立即创建事务；IndexedDB 按创建顺序执行范围重叠的事务，读取总能看到之前发起的写入。
 const getDB = () =>
   (dbPromise ??= openDB<ChatDB>('chat-demo', DB_VERSION, {
+    terminated() {
+      dbPromise = null
+    },
+    blocking(_old, _next, event) {
+      const connection = event.target as IDBDatabase
+      connection.close()
+      dbPromise = null
+    },
     upgrade(db, _oldVersion, _newVersion, tx) {
+      if (_oldVersion === 0) {
+        recordHistory(false)
+      }
       // 初始化当前格式需要的存储与索引，不迁移旧消息。
-      for (const name of ['sessions', 'files', 'sessionsStaging', 'filesStaging', 'backups'] as const) {
+      for (const name of [
+        'sessions',
+        'files',
+        'sessionsStaging',
+        'filesStaging',
+        'backups',
+      ] as const) {
         if (!db.objectStoreNames.contains(name)) {
           db.createObjectStore(name, { keyPath: 'id' })
         }
@@ -84,6 +102,66 @@ const getDB = () =>
     dbPromise = null
     throw error
   }))
+
+// Read only keys and small summaries on the healthy path. Rebuild missing
+// entries from the originals in the same transaction, never the reverse.
+export const inspectHistory = async (): Promise<SessionSummary[]> => {
+  const tx = (await getDB()).transaction(['sessions', 'sessionSummaries', 'backups'], 'readwrite')
+  const sessions = tx.objectStore('sessions')
+  const summaries = tx.objectStore('sessionSummaries')
+  const inspect = async () => {
+    try {
+      const [keys, rows] = await Promise.all([sessions.getAllKeys(), summaries.getAll()])
+      if (!keys.length && (await tx.objectStore('backups').count('auto'))) {
+        recordHistory(false, false, true)
+      }
+      const originals = new Set(keys)
+      if (rows.some((row) => !originals.has(row.id))) {
+        throw new Error('History has summaries without originals')
+      }
+      const known = new Set(rows.map((row) => row.id))
+      for (const id of keys) {
+        if (known.has(id)) {
+          continue
+        }
+        const session = await sessions.get(id)
+        if (!session || session.id !== id) {
+          throw new Error('Invalid session key')
+        }
+        const entry = storedSummary(session)
+        await summaries.put(entry)
+        rows.push(entry)
+      }
+      return rows.map(toSessionSummary)
+    } catch (error) {
+      abortTransaction(tx)
+      throw error
+    }
+  }
+  const [result] = await Promise.all([inspect(), tx.done])
+  recordHistory(result.length > 0)
+  return result
+}
+
+const changeKey = 'chat-demo:history-change'
+export const watchHistory = (notify: (id: string | null) => void) => {
+  const onChange = (event: StorageEvent) => {
+    if (event.key !== changeKey || !event.newValue) {
+      return
+    }
+    notify(event.newValue.slice(event.newValue.indexOf(':') + 1) || null)
+  }
+  window.addEventListener('storage', onChange)
+  return () => window.removeEventListener('storage', onChange)
+}
+
+const changed = (id = '') => {
+  try {
+    localStorage.setItem(changeKey, Math.random().toString(36) + ':' + id)
+  } catch {
+    // A foreground refresh also reconciles the list.
+  }
+}
 
 export const loadSessionSummaries = async (): Promise<SessionSummary[]> =>
   (await (await getDB()).getAll('sessionSummaries')).map(toSessionSummary)
@@ -117,6 +195,8 @@ export const saveSession = async (session: Session, files: StoredFile[] = []): P
     })(),
     tx.done,
   ])
+  recordHistory(true)
+  changed(session.id)
 }
 
 /** 未打开的会话也可重命名，只读取该会话，原子更新详情和列表。 */
@@ -148,10 +228,12 @@ export const updateSessionMeta = async (
     })(),
     tx.done,
   ])
+  changed(id)
 }
 
 /** 删除会话，仅清理已无会话引用的本地原件；远端文件不删。 */
 export const deleteSession = async (sessionId: string): Promise<void> => {
+  let remaining = 0
   const tx = (await getDB()).transaction(['sessions', 'sessionSummaries', 'files'], 'readwrite')
   await Promise.all([
     (async () => {
@@ -160,6 +242,7 @@ export const deleteSession = async (sessionId: string): Promise<void> => {
         const summary = await summaries.get(sessionId)
         await tx.objectStore('sessions').delete(sessionId)
         await summaries.delete(sessionId)
+        remaining = await tx.objectStore('sessions').count()
         for (const id of summary?.fileIds ?? []) {
           if ((await summaries.index('fileIds').count(id)) === 0) {
             await tx.objectStore('files').delete(id)
@@ -172,6 +255,8 @@ export const deleteSession = async (sessionId: string): Promise<void> => {
     })(),
     tx.done,
   ])
+  recordHistory(remaining > 0, remaining === 0 && !backupsPaused())
+  changed(sessionId)
 }
 
 /** 删除不再被任何会话引用的附件原件（按轮删除消息后调用）。 */
@@ -307,16 +392,31 @@ export const updateStagingFileTypes = async (
  * 导入完成后用暂存替换正式数据：同一事务中替换会话、摘要和原件，并清空暂存。
  * 逐条游标复制，同一时间只读取一条记录；事务失败时整体回滚，正式数据不变。
  */
-export const commitStaging = async (): Promise<SessionSummary[]> => {
+export const commitStaging = async (
+  expected: Set<string>,
+  { allowEmpty, snapshot }: { allowEmpty?: boolean; snapshot?: StoredBackup }
+): Promise<SessionSummary[]> => {
   const summaries: SessionSummary[] = []
   const tx = (await getDB()).transaction(
-    ['sessions', 'sessionSummaries', 'files', 'sessionsStaging', 'filesStaging'],
+    ['sessions', 'sessionSummaries', 'files', 'sessionsStaging', 'filesStaging', 'backups'],
     'readwrite'
   )
   const run = async () => {
     try {
       const sessions = tx.objectStore('sessions')
       const summaryStore = tx.objectStore('sessionSummaries')
+      const current = await sessions.getAllKeys()
+      if (current.length !== expected.size || current.some((id) => !expected.has(id))) {
+        throw new Error('History changed during import')
+      }
+      const staged = await tx.objectStore('sessionsStaging').count()
+      if (allowEmpty ? staged !== 0 : staged === 0) {
+        throw new Error('Unexpected staged history size')
+      }
+      // Invalid imports and failed commits must leave even the previous snapshot intact.
+      if (snapshot) {
+        await tx.objectStore('backups').put(snapshot)
+      }
       await sessions.clear()
       await summaryStore.clear()
       const referenced = new Set<string>()
@@ -358,6 +458,8 @@ export const commitStaging = async (): Promise<SessionSummary[]> => {
   }
   await Promise.all([run(), tx.done])
   stagedFileIds.clear()
+  recordHistory(summaries.length > 0, true)
+  changed()
   // 直接返回本次提交的列表，调用方无需在替换成功后再发起可能失败的读取。
   return summaries
 }

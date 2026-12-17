@@ -6,14 +6,13 @@ import {
   IconPanelLeftOutline16,
   IconSearchOutline16,
   IconSettingsOutline16,
-  NewChatIcon,
 } from '../base/icons.js'
 import { openAbout } from '../about/aboutState.js'
 import { overdueDays, snoozeBackupReminder, useBackupReminder } from '../../services/backupReminder.js'
 import { ExportSessionModal } from './ExportSessionModal.js'
 import { setSiderCollapsed } from '../../services/settings.js'
 import { groupSessions } from '../../services/chat/sessionGroups.js'
-import { newChat, removeSession, useChatStore } from '../../services/chat/store.js'
+import { reconcile, removeSession, useChatStore } from '../../services/chat/store.js'
 import { openHistorySearch } from '../historySearch/historySearchState.js'
 import type { SessionSummary } from '../../services/chat/types.js'
 import { Button } from '../base/Button.js'
@@ -68,7 +67,7 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
     <div className={clsx(styles.sider, mobile && styles.mobile)}>
       <div className={styles.top}>
         <h1 className={styles.appName}>
-          <Signature width={96} motion="still" glow={false} alt={t('appName')} />
+          <Signature tinted width={96} motion="still" glow={false} alt={t('appName')} />
         </h1>
         <IconButton
           size="m"
@@ -80,16 +79,12 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
       </div>
       <button
         type="button"
-        className={styles.newChat}
-        onClick={() => {
-          newChat()
-          closeMobileSider()
-        }}
+        className="ocean-search"
+        aria-label={t('historySearchTitle')}
+        onClick={(event) => openHistorySearch(event.currentTarget)}
       >
-        <span className={styles.newChatIcon}>
-          <NewChatIcon />
-        </span>
-        {t('newChat')}
+        <IconSearchOutline16 />
+        <span>{t('siderSearch')}</span>
       </button>
       <div className={styles.listWrap}>
         <div className={styles.list}>
@@ -139,20 +134,8 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
         </div>
       ) : null}
       <div className={styles.bottom}>
-        <button
-          type="button"
-          className={styles.settings}
-          aria-label={t('historySearchTitle')}
-          onClick={(event) => openHistorySearch(event.currentTarget)}
-        >
-          <span className={styles.settingsIcon}>
-            <IconSearchOutline16 />
-          </span>
-          <span className={styles.settingsLabel}>{t('siderSearch')}</span>
-        </button>
         <button type="button" className={styles.settings} onClick={() => {
             // 移动端：打开设置时收起边栏，关掉设置后直接回到对话
-            closeMobileSider()
             openSettings('general')
           }}>
           <span className={styles.settingsIcon}>
@@ -219,6 +202,9 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
 /** 移动端抽屉：浮在页面上方，点空白区域关闭。 */
 export const MobileSider = () => {
   const open = useMobileSider((state) => state.open)
+  useEffect(() => {
+    if (open) {void reconcile()}
+  }, [open])
   const drawerRef = useRef<HTMLDivElement>(null)
   const maskRef = useRef<HTMLDivElement>(null)
 

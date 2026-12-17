@@ -1,6 +1,6 @@
 .wrapper {
   --line-height: 24px;
-  --input-padding-top: 12px;
+  --input-padding-top: 15px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -9,22 +9,17 @@
   font-size: 16px;
   line-height: var(--line-height);
   border-radius: 24px;
-  /* 与「开启新对话」同款：签名渐变细边 + 淡淡微光，聚焦时更亮一点 */
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--dsw-specific-input-major), var(--dsw-specific-input-major)) padding-box,
-    var(--white-rim) border-box;
-  box-shadow:
-    0 0 16px var(--white-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-input-major);
+  box-shadow: 0 2px 8px #18213606;
   overflow: hidden;
-  transition: box-shadow 0.35s ease;
-
+  container-type: inline-size;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
   &:focus-within {
-    box-shadow:
-      0 0 24px var(--white-glow),
-      0 0 0 3px rgba(140, 158, 255, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    border-color: color-mix(in srgb, var(--white-mid) 40%, var(--dsw-alias-border-l2));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--white-icon-glow) 50%, transparent);
   }
 }
 
@@ -237,6 +232,10 @@
     max-height: calc(var(--app-viewport-height, 100dvh) - 120px);
   }
 
+  .mirror {
+    max-height: clamp(48px, calc(var(--app-viewport-height, 100dvh) * 0.34), 264px);
+  }
+
   .textareaWrapper {
     min-height: 0;
   }
@@ -252,7 +251,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 4px;
-  padding: 12px;
+  padding: 8px 12px 12px;
 }
 
 .toggles {
@@ -267,149 +266,195 @@
   display: none;
 }
 
-/* DeepSeek 官方使用固定的两档切换，不显示模型列表 */
-.modelSwitch {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  box-sizing: border-box;
-  gap: 2px;
-  height: 34px;
-  padding: 2px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 18px;
-}
-
-.modelOption {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 14px;
-  background-color: transparent;
-  color: var(--white-icon);
-  font: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  transition-property: background, color;
-  transition-duration: 0.2s;
-
-  &:hover:not(.selected) {
-    background-color: var(--dsw-alias-interactive-bg-hover);
-  }
-
-  &.selected {
-    background-color: var(--dsw-alias-button-ghost-active-fill);
-    color: var(--dsw-alias-brand-text);
-  }
-}
-
-/* 输入框里的模型选择：一个下拉，选项来自 API 的 /models 列表 */
-.modelSelect {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 170px;
-  height: 34px;
-  padding: 0 34px 0 12px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 18px;
-  background-color: transparent;
-  color: var(--white-icon);
-  font-size: 13px;
-  line-height: 20px;
-}
-
 .toggle {
   display: inline-flex;
-  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 18px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  background-color: transparent;
+  gap: 5px;
+  flex: none;
+  background: none;
   color: var(--white-icon);
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
   font: inherit;
   font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  white-space: nowrap;
   cursor: pointer;
-  user-select: none;
-  transition-property: border, background, transform;
-  transition-duration: 0.2s;
-
-  &:hover:not(:disabled) {
-    background-color: var(--dsw-alias-interactive-bg-hover);
-  }
-
+  padding: 0 8px;
+  white-space: nowrap;
+  transition:
+    color 0.16s,
+    background-color 0.16s;
   &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+    opacity: 0.38;
+    cursor: default;
   }
-
   &.selected {
-    background-color: var(--dsw-alias-button-ghost-active-fill);
-    color: var(--dsw-alias-brand-text);
-    border-color: var(--dsw-alias-button-ghost-active-border);
-
-    &:hover {
-      background-color: var(--dsw-alias-button-ghost-active-hover);
-    }
+    color: var(--white-icon-active);
   }
 }
-
+.wrapper :is(.toggle, .right) svg[data-glyph] {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
 .right {
   display: flex;
-  flex-shrink: 0;
   align-items: center;
-  gap: 4px;
+  flex: none;
+  gap: 3px;
   margin-left: auto;
 }
-
-.sendButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  margin-left: 6px;
+.right button {
+  width: 38px;
+  height: 38px;
+}
+.right .sendButton {
+  display: grid;
+  place-items: center;
+  margin-left: 3px;
+  flex: none;
   padding: 0;
   border: none;
   border-radius: 50%;
-  /* 与气泡同质感的半透明微光 */
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--white-glass), var(--white-glass)) padding-box,
-    var(--white-rim) border-box;
-  box-shadow:
-    0 0 16px var(--white-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  color: var(--white-on-glass);
+  background: #5967d8;
+  color: #fff;
   cursor: pointer;
   transition:
-    box-shadow 0.3s ease,
-    opacity 0.2s ease,
-    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-
-  &:not(.disabled):hover {
-    box-shadow:
-      0 0 22px var(--white-glow),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  }
-
+    background-color 0.16s,
+    transform 0.16s;
   &.disabled {
-    opacity: 0.35;
-    box-shadow: none;
-    cursor: not-allowed;
+    background: color-mix(
+      in srgb,
+      var(--dsw-alias-label-primary) 23%,
+      var(--dsw-specific-input-major)
+    );
+    cursor: default;
   }
+}
+.right .sendButton svg[data-glyph] {
+  stroke-width: 2.4;
+}
+.right .sendButton svg {
+  width: 21px;
+  height: 21px;
+}
+@media (hover: hover) {
+  .toggle:hover:not(:disabled),
+  .wrapper :global(.wm-trigger):hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+  .right .sendButton:hover:not(.disabled) {
+    background: #4957c6;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sendButton svg {
+    animation: send-mark-in 0.16s ease-out;
+  }
+}
+@container (max-width: 480px) {
+  .functionRow {
+    padding: 8px;
+    gap: 3px;
+  }
+  .toggles {
+    gap: 2px;
+  }
+  .toggleLabel {
+    display: none;
+  }
+  .toggle {
+    width: 34px;
+    padding: 0;
+  }
+  .right {
+    gap: 1px;
+  }
+  .right .sendButton {
+    margin-left: 1px;
+  }
+
+}
+@container (max-width: 305px) {
+  .toggles :global(.wm-switch) {
+    width: 64px;
+    font-size: 12px;
+  }
+  .toggle {
+    width: 29px;
+  }
+  .right button,
+  .right .sendButton {
+    width: 31px;
+    height: 31px;
+  }
+}
+@container (max-width: 260px) {
+  .functionRow {
+    flex-wrap: wrap;
+  }
+  .toggles {
+    flex-basis: 100%;
+  }
+}
+
+@keyframes send-mark-in {
+  from {
+    opacity: 0.35;
+    transform: scale(0.72);
+  }
+}
+@container (min-width:335px) {
+  .right button,
+  .right .sendButton {
+    width: 38px;
+    height: 38px;
+  }
+  .toggle {
+    min-width: 38px;
+    height: 38px;
+  }
+}
+@media (pointer: coarse) {
+  .right button,
+  .toggle,
+  .toggles :global(.wm-trigger) {
+    position: relative;
+  }
+  .right button::after,
+  .toggle::after,
+  .toggles :global(.wm-trigger)::after {
+    content: '';
+    position: absolute;
+    inset-block: calc((100% - 44px) / 2);
+    inset-inline: 0;
+  }
+}
+
+.wrapper svg[data-orbit] {
+  stroke-width: 0.9;
+  width: 24px;
+  height: 24px;
+}
+.wrapper:focus-within {
+  border-color: color-mix(in srgb, var(--white-mid) 32%, var(--dsw-alias-border-l2));
+}
+.toggles :global(.wm-trigger) {
+  margin-right: 6px;
+  position: relative;
+}
+@container (min-width:310px) {
+  .functionRow {
+    padding: 10px 10px 11px;
+  }
+}
+
+/* Persistent toggle state is independent of the transient click pulse. */
+.wrapper .toggle[aria-pressed='false'] {
+  background: transparent;
+}
+.wrapper .toggle[aria-pressed='true'] {
+  background: var(--dsw-specific-selector);
+  color: var(--white-icon-active);
 }

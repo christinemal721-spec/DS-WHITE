@@ -42,7 +42,7 @@ export const RoundSelectBar = ({ session }: { session: Session }) => {
 
   return (
     <div data-motion="rise" className={styles.bar} role="toolbar" aria-label={t('deleteRoundsToolbar')}>
-      <button type="button" className={styles.text} data-ripple onClick={endRoundSelection}>
+      <button type="button" className={styles.text} onClick={endRoundSelection}>
         {t('cancel')}
       </button>
       <span className={styles.count} aria-live="polite">
@@ -52,7 +52,6 @@ export const RoundSelectBar = ({ session }: { session: Session }) => {
       <button
         type="button"
         className={clsx(styles.text, rangeMode && styles.textActive)}
-        data-ripple
         aria-pressed={rangeMode}
         disabled={!hasAnchor || allIds.length < 2}
         onClick={() => setRangeMode(!rangeMode)}
@@ -62,7 +61,6 @@ export const RoundSelectBar = ({ session }: { session: Session }) => {
       <button
         type="button"
         className={styles.text}
-        data-ripple
         onClick={() => setRounds(allSelected ? [] : allIds)}
       >
         {allSelected ? t('deleteRoundsNone') : t('deleteRoundsAll')}
@@ -70,7 +68,6 @@ export const RoundSelectBar = ({ session }: { session: Session }) => {
       <button
         type="button"
         className={styles.delete}
-        data-ripple
         disabled={count === 0 || busy}
         onClick={() => setConfirming(true)}
       >

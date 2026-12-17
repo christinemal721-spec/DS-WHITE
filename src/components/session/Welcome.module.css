@@ -21,13 +21,13 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  margin-bottom: 32px;
+  margin-bottom: 38px;
   animation: hero-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* 签名：缩小作为点缀，不抢问候语 */
 .signature {
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 /* 极细 + 拉开字距：和签名的细线条同一种重量 */
@@ -36,10 +36,10 @@
   font-family: 'PingFang SC', var(--dsw-font-family);
   font-size: 18px;
   line-height: 28px;
-  font-weight: 100;
-  letter-spacing: 0.32em;
+  font-weight: 300;
+  letter-spacing: 0.14em;
   /* 末字后的字距会让整行偏左，用等量左内边距抵消 */
-  padding-left: 0.32em;
+  padding-left: 0.14em;
   text-align: center;
   color: var(--dsw-alias-label-secondary);
 }
@@ -50,7 +50,7 @@
 
 /* 浅色底上极细字会看不清：字重提一档，颜色用次要文字色 */
 :global(body:not([data-ds-dark-theme])) .greeting {
-  font-weight: 200;
+  font-weight: 350;
 }
 
 .since {
@@ -119,3 +119,6 @@
     display: none;
   }
 }
+
+@media(min-width:365px) and (max-width:767px){.welcome{padding-inline:20px}}
+@media(max-width:767px){.caveat{padding:9px 0 7px}}

@@ -1,0 +1,49 @@
+button.white-switch {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 18px;
+  border: 0;
+  padding: 0;
+  touch-action: pan-y;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 24%, transparent);
+  transition: background-color 0.18s;
+}
+.white-switch:before {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.white-switch[data-active='true'] {
+  background: var(--white-accent);
+}
+.white-switch span {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  background: white;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow:
+    0 1px 4px #0003,
+    0 0 0 1px #00000006;
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.08);
+  pointer-events: none;
+}
+.white-switch[aria-checked='true'] span {
+  transform: translateX(20px);
+}
+.white-switch:focus-visible {
+  outline: 2px solid var(--white-mid);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  button.white-switch,
+  .white-switch span {
+    transition: none;
+  }
+}

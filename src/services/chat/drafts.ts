@@ -1,3 +1,4 @@
+import { useStorageHealth } from '../storageHealth.js'
 import { create } from 'zustand'
 import type { TranslationMessage } from '../../i18n/index.js'
 import { createId } from '../../utils/id.js'
@@ -22,7 +23,7 @@ type Draft = { text: string; attachments: DraftAttachment[] }
 
 export const EMPTY_DRAFT: Draft = { text: '', attachments: [] }
 
-/** 草稿只保存在本次页面的内存中，独立于会话详情缓存；null 是新对话的草稿。 */
+/** null 表示新对话的草稿。 */
 export const useDrafts = create<{ drafts: Map<string | null, Draft> }>(() => ({
   drafts: new Map(),
 }))
@@ -42,8 +43,72 @@ const updateDraft = (sessionId: string | null, update: (draft: Draft) => Draft) 
     return { drafts }
   })
 
-export const setDraftText = (sessionId: string | null, text: string) =>
+// Only ordinary unsent text survives a restart. Never persist upload handles
+// or transient edit buffers (which refer to a particular in-memory branch).
+const prefix = 'chat-demo:draft:'
+const draftKey = (id: string | null) => prefix + (id ?? 'new')
+const pending = new Map<string | null, string>()
+let timer: ReturnType<typeof setTimeout> | undefined
+
+export const flushDrafts = () => {
+  clearTimeout(timer)
+  timer = undefined
+  if (!pending.size) {
+    return
+  }
+  try {
+    for (const [id, text] of pending) {
+      if (text) {
+        localStorage.setItem(draftKey(id), text)
+      } else {
+        localStorage.removeItem(draftKey(id))
+      }
+      pending.delete(id)
+    }
+    useStorageHealth.setState({ draftFailed: false })
+  } catch {
+    useStorageHealth.setState({ draftFailed: true })
+  }
+}
+
+const queueDraft = (id: string | null, text: string) => {
+  if (id?.startsWith('ocean:edit:')) {
+    return
+  }
+  pending.set(id, text)
+  if (!text) {
+    flushDrafts()
+  } else {
+    timer ??= setTimeout(flushDrafts, 300)
+  }
+}
+
+const savedKeys = () => Object.keys(localStorage).filter((key) => key.startsWith(prefix))
+export const restoreDrafts = (ids: string[]) => {
+  const drafts = new Map(useDrafts.getState().drafts)
+  const valid = new Set(ids)
+  try {
+    for (const key of savedKeys()) {
+      const suffix = key.slice(prefix.length)
+      const id = suffix === 'new' ? null : suffix
+      if (id && !valid.has(id)) {
+        continue
+      }
+      const text = localStorage.getItem(key)
+      if (text && !drafts.has(id)) {
+        drafts.set(id, { text, attachments: [] })
+      }
+    }
+    useDrafts.setState({ drafts })
+  } catch {
+    // Reading drafts is optional. Never block access to saved conversations.
+  }
+}
+
+export const setDraftText = (sessionId: string | null, text: string) => {
   updateDraft(sessionId, (draft) => ({ ...draft, text }))
+  queueDraft(sessionId, text)
+}
 
 const upload = (attachment: DraftAttachment, apiKey: string) => {
   // 上传任务负责记录错误，输入框的附件卡片展示失败及重试入口。
@@ -60,12 +125,13 @@ const upload = (attachment: DraftAttachment, apiKey: string) => {
 export const addDraftFiles = (
   sessionId: string | null,
   files: File[],
-  apiKey: string
+  apiKey: string,
+  retainedCount = 0
 ): TranslationMessage | null => {
   if (files.length === 0) {
     return null
   }
-  const error = validateFiles(files, getDraft(sessionId).attachments.length)
+  const error = validateFiles(files, retainedCount + getDraft(sessionId).attachments.length)
   if (error) {
     return error
   }
@@ -93,9 +159,13 @@ export const retryDraftAttachment = (
 }
 
 /** 发送按钮和实际提交共用规则：有内容，且全部附件已上传成功。 */
-export const prepareDraftMessage = (draft: Draft, tasks: Record<string, UploadTask>) => {
+export const prepareDraftMessage = (
+  draft: Draft,
+  tasks: Record<string, UploadTask>,
+  retainedCount = 0
+) => {
   const text = draft.text.trim()
-  if (!text && draft.attachments.length === 0) {
+  if (!text && !retainedCount && draft.attachments.length === 0) {
     return null
   }
   const files: (FileAttachment & { serverId: string; blob: Blob })[] = []
@@ -131,16 +201,40 @@ export const removeDraftAttachment = (sessionId: string | null, attachmentId: st
 
 /** 发送成功后原件与 serverId 已交给会话，保留上传完成态。 */
 export const clearSentDraft = (sessionId: string | null) => {
+  const text = getDraft(sessionId).text
+  flushDrafts()
   updateDraft(sessionId, () => EMPTY_DRAFT)
+  // Keep the last durable text until IndexedDB actually commits the message.
+  return () => {
+    if (!text || sessionId?.startsWith('ocean:edit:') || getDraft(sessionId).text) {
+      return
+    }
+    try {
+      if (localStorage.getItem(draftKey(sessionId)) === text) {
+        queueDraft(sessionId, '')
+      }
+    } catch {
+      useStorageHealth.setState({ draftFailed: true })
+    }
+  }
 }
 
 /** 删除会话或替换历史成功后，释放尚未发送的草稿及上传任务。 */
 export const clearDraft = (sessionId: string | null) => {
   getDraft(sessionId).attachments.forEach((attachment) => cancelUpload(attachment.id))
   updateDraft(sessionId, () => EMPTY_DRAFT)
+  queueDraft(sessionId, '')
 }
 
 export const clearAllDrafts = () => {
+  pending.clear()
+  try {
+    for (const key of savedKeys()) {
+      localStorage.removeItem(key)
+    }
+  } catch {
+    useStorageHealth.setState({ draftFailed: true })
+  }
   for (const draft of useDrafts.getState().drafts.values()) {
     draft.attachments.forEach((attachment) => cancelUpload(attachment.id))
   }

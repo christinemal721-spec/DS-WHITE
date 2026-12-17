@@ -26,7 +26,6 @@ export const IconButton = ({
     <button
       type="button"
       className={clsx(styles.button, styles[size], styles[tone], className)}
-      data-ripple
       aria-label={tooltip}
       {...props}
     >

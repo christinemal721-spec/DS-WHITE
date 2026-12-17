@@ -68,7 +68,7 @@ export const AboutPage = () => {
 
   return createPortal(
     <div
-      ref={pageRef}
+      ref={pageRef} data-ocean-page=""
       className={clsx(
         pageStyles.page,
         open && pageStyles.open,
@@ -84,7 +84,6 @@ export const AboutPage = () => {
           <button
             type="button"
             className={clsx(pageStyles.back, styles.back)}
-            data-ripple
             aria-label={t('historySearchBack')}
             tabIndex={open ? 0 : -1}
             onClick={() => closeAbout()}
@@ -105,7 +104,7 @@ export const AboutPage = () => {
         <div ref={bodyRef} className={styles.body}>
           <div className={styles.hero}>
             <Signature width={132} motion="still" alt={t('appName')} />
-            <div className={styles.version}>DS WHITE · V1</div>
+            <div className={styles.version}>DS WHITE · V1.3.2</div>
           </div>
 
           <section className={clsx(styles.card, 'white-glass')}>

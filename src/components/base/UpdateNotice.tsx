@@ -1,43 +1,22 @@
-﻿import clsx from 'clsx'
+import clsx from 'clsx'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { useChatStore } from '../../services/chat/store.js'
 import { haptic } from '../../utils/haptic.js'
 import { Button } from './Button.js'
-import {
-  IconDownloadOutline16,
-  IconRefreshOutline16,
-  IconSettingsOutline16,
-} from './icons.js'
+import { IconEditOutline16, IconDarkOutline16, IconSearchOutline16, IconDataOutline16 } from './icons.js'
 import { acknowledged, useSplashDone } from './IntroNotice.js'
+import { NOTICE_KEY, NOTICE_VERSION, markNoticeSeen, noticeSeen } from './updateNoticeState.js'
 import { Modal } from './Modal.js'
 import styles from './IntroNotice.module.css'
 
-/** 当前这条更新公告对应的版本；改了内容就换版本号，老用户会再看到一次 */
-const NOTICE_VERSION = '1.3'
-const KEY = 'chat-demo:update-notice'
-
-const readSeen = () => {
-  try {
-    return localStorage.getItem(KEY)
-  } catch {
-    return NOTICE_VERSION
-  }
-}
-
-const markSeen = () => {
-  try {
-    localStorage.setItem(KEY, NOTICE_VERSION)
-  } catch {
-    // 存不了就算了，下次打开再提示一次
-  }
-}
-
 /** 「【…】」里的字加粗，括号去掉（公告里括号会和「」叠在一起） */
 const emphasize = (text: string): ReactNode[] =>
-  text.split(/(【[^】]*】)/).map((part, index) =>
-    part.startsWith('【') ? <strong key={index}>{part.slice(1, -1)}</strong> : part
-  )
+  text
+    .split(/(【[^】]*】)/)
+    .map((part, index) =>
+      part.startsWith('【') ? <strong key={index}>{part.slice(1, -1)}</strong> : part
+    )
 
 /**
  * 版本更新公告：老用户更新后弹一次，点「知道了」不再出现。
@@ -47,11 +26,12 @@ const emphasize = (text: string): ReactNode[] =>
 export const UpdateNotice = () => {
   const t = useTranslate()
   const [open, setOpen] = useState(() => {
-    if (readSeen() === NOTICE_VERSION) {
+    if (noticeSeen()) {
+      markNoticeSeen()
       return false
     }
     if (!acknowledged()) {
-      markSeen()
+      markNoticeSeen()
       return false
     }
     return true
@@ -66,21 +46,46 @@ export const UpdateNotice = () => {
     const timer = setTimeout(() => setReady(true), 360)
     return () => clearTimeout(timer)
   }, [open, splashDone, busy])
+  useEffect(() => {
+    const syncSeen = (event: StorageEvent) => {
+      if (event.key === NOTICE_KEY && noticeSeen()) {
+        setOpen(false)
+      }
+    }
+    window.addEventListener('storage', syncSeen)
+    return () => window.removeEventListener('storage', syncSeen)
+  }, [])
   if (!open || !ready) {
     return null
   }
   const confirm = () => {
-    markSeen()
+    markNoticeSeen()
     haptic()
     setOpen(false)
   }
   const items = [
-    { icon: <IconSettingsOutline16 />, title: t('updateV13Api'), text: t('updateV13ApiNote'), key: true },
-    { icon: <IconRefreshOutline16 />, title: t('updateV13Fix'), text: '', key: true },
     {
-      icon: <IconDownloadOutline16 />,
-      title: t('updateV13Backup'),
-      text: t('updateV13BackupNote'),
+      icon: <IconDataOutline16 />,
+      title: t('updateV132Storage'),
+      text: t('updateV132StorageNote'),
+      key: true,
+    },
+    {
+      icon: <IconDarkOutline16 />,
+      title: t('updateV132Theme'),
+      text: t('updateV132ThemeNote'),
+      key: true,
+    },
+    {
+      icon: <IconEditOutline16 />,
+      title: t('updateV132Layout'),
+      text: t('updateV132LayoutNote'),
+      key: true,
+    },
+    {
+      icon: <IconSearchOutline16 />,
+      title: t('updateV132Search'),
+      text: t('updateV132SearchNote'),
       key: true,
     },
   ]
@@ -93,7 +98,7 @@ export const UpdateNotice = () => {
         </div>
       }
       className={styles.dialog}
-      onClose={() => setOpen(false)}
+      onClose={confirm}
       footer={
         <Button size="m" block onClick={confirm}>
           {t('updateConfirm')}

@@ -1,27 +1,18 @@
 export const IconCheckOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M15.0498 3.92579L8.49512 12.3818C8.25774 12.6881 8.04517 12.9645 7.84668 13.1689C7.63957 13.3823 7.38732 13.5841 7.04492 13.6719C6.86373 13.7183 6.6757 13.7346 6.48926 13.7197C6.13666 13.6915 5.8528 13.5355 5.6123 13.3604C5.38201 13.1926 5.12573 12.9567 4.83984 12.6953L1.03125 9.21289L1.96875 8.1875L5.77734 11.6699C6.08684 11.9529 6.27773 12.1249 6.43066 12.2363C6.50183 12.2882 6.54699 12.3135 6.57324 12.3252C6.58525 12.3305 6.59269 12.3322 6.5957 12.333C6.59802 12.3336 6.59961 12.334 6.59961 12.334C6.63317 12.3367 6.66758 12.3335 6.7002 12.3252C6.7002 12.3252 6.70211 12.3251 6.7041 12.3242C6.70698 12.3229 6.71348 12.319 6.72461 12.3115C6.74849 12.2956 6.78843 12.2642 6.84961 12.2012C6.98138 12.0654 7.13957 11.8628 7.39648 11.5313L13.9502 3.07422L15.0498 3.92579Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="CheckOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M4 12.5 9.5 18 20 6" />
   </svg>
 )
 
 export const IconChevronDownOutline14 = () => (
-  <svg width={14} height={14} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M11.8486 5.5L11.4238 5.92383L8.69727 8.65137C8.44157 8.90706 8.21562 9.13382 8.01172 9.29785C7.79912 9.46883 7.55595 9.61756 7.25 9.66602C7.08435 9.69222 6.91565 9.69222 6.75 9.66602C6.44405 9.61756 6.20088 9.46883 5.98828 9.29785C5.78438 9.13382 5.55843 8.90706 5.30273 8.65137L2.57617 5.92383L2.15137 5.5L3 4.65137L3.42383 5.07617L6.15137 7.80273C6.42595 8.07732 6.59876 8.24849 6.74023 8.3623C6.87291 8.46904 6.92272 8.47813 6.9375 8.48047C6.97895 8.48703 7.02105 8.48703 7.0625 8.48047C7.07728 8.47813 7.12709 8.46904 7.25977 8.3623C7.40124 8.24849 7.57405 8.07732 7.84863 7.80273L10.5762 5.07617L11 4.65137L11.8486 5.5Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="ChevronDownOutline14" aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="m5.5 9 6.5 6.5L18.5 9" />
   </svg>
 )
 
 export const IconChevronRightOutline14 = () => (
-  <svg width={14} height={14} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M5.5 2.15137L5.92383 2.57617L8.65137 5.30273C8.90706 5.55843 9.13382 5.78438 9.29785 5.98828C9.46883 6.20088 9.61756 6.44405 9.66602 6.75C9.69222 6.91565 9.69222 7.08435 9.66602 7.25C9.61756 7.55595 9.46883 7.79912 9.29785 8.01172C9.13382 8.21561 8.90706 8.44157 8.65137 8.69727L5.92383 11.4238L5.5 11.8486L4.65137 11L5.07617 10.5762L7.80273 7.84863C8.07732 7.57405 8.24849 7.40124 8.3623 7.25977C8.46904 7.12709 8.47813 7.07728 8.48047 7.0625C8.48703 7.02105 8.48703 6.97895 8.48047 6.9375C8.47813 6.92272 8.46904 6.87291 8.3623 6.74023C8.24848 6.59876 8.07732 6.42595 7.80273 6.15137L5.07617 3.42383L4.65137 3L5.5 2.15137Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="ChevronRightOutline14" aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="m9 5.5 6.5 6.5L9 18.5" />
   </svg>
 )
 
@@ -35,82 +26,38 @@ export const IconCloseFill14 = () => (
 )
 
 export const IconCloseOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M14.1168 13.197L13.197 14.1167L1.8833 2.80303L2.80309 1.88324L14.1168 13.197Z"
-      fill="currentColor"
-    />
-    <path
-      d="M13.197 1.88326L14.1168 2.80305L2.80309 14.1168L1.8833 13.197L13.197 1.88326Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="CloseOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5" />
   </svg>
 )
 
 export const IconCopyOutline16 = () => (
-  <svg
-    width={16}
-    height={16}
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.25}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <rect x="5.25" y="5.25" width="8.5" height="8.5" rx="2" />
-    <path d="M10.75 5.25V4a1.75 1.75 0 0 0-1.75-1.75H4A1.75 1.75 0 0 0 2.25 4v5A1.75 1.75 0 0 0 4 10.75h1.25" />
+  <svg data-glyph="CopyOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M8 5V4a2 2 0 0 1 2-2h9a3 3 0 0 1 3 3v9a2 2 0 0 1-2 2h-1M5 8h8q3 0 3 3v8q0 3-3 3H5q-3 0-3-3v-8q0-3 3-3Z" />
   </svg>
 )
 
 export const IconDarkOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M13.2764 9.52324C12.5607 9.97754 11.7177 10.242 10.7812 10.242C8.11386 10.2419 5.95042 8.07997 5.9502 5.41289C5.9502 4.48128 6.21453 3.61071 6.67188 2.87285C4.30332 3.4658 2.54992 5.60845 2.5498 8.16093C2.5498 11.1712 4.99103 13.6102 8 13.6102C10.5383 13.6102 12.6709 11.8724 13.2764 9.52324ZM7.05078 5.41289C7.051 7.47224 8.72116 9.1423 10.7812 9.14238C11.9248 9.14238 12.887 8.63397 13.5781 7.8084C13.7266 7.63106 13.9701 7.56547 14.1875 7.64433C14.4049 7.72329 14.5497 7.9297 14.5498 8.16093C14.5498 11.7766 11.6161 14.7098 8 14.7098C4.38402 14.7098 1.4502 11.7792 1.4502 8.16093C1.45033 4.54322 4.3812 1.61015 8 1.61015C8.23027 1.61015 8.43585 1.75352 8.51562 1.96953C8.59536 2.18554 8.53241 2.42829 8.35742 2.57793C7.55573 3.26311 7.05078 4.27876 7.05078 5.41289Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="DarkOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M21 14A9.4 9.4 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z" />
   </svg>
 )
 
 export const IconDataOutline16 = () => (
-  <svg
-    width={16}
-    height={16}
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.25}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <ellipse cx="8" cy="3.9" rx="5.2" ry="1.9" />
-    <path d="M2.8 3.9v8.2c0 1.05 2.33 1.9 5.2 1.9s5.2-.85 5.2-1.9V3.9M2.8 8c0 1.05 2.33 1.9 5.2 1.9s5.2-.85 5.2-1.9" />
+  <svg data-glyph="DataOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M3 6a9 3.5 0 1 0 18 0A9 3.5 0 1 0 3 6v12a9 3.5 0 1 0 18 0V6M3 12a9 3.5 0 1 0 18 0" />
   </svg>
 )
 
 export const IconUploadOutline14 = () => (
-  <svg width={14} height={14} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M2.2879 9.48114C2.2879 10.0216 2.2879 10.3875 2.31268 10.6689C2.33679 10.9422 2.38089 11.0775 2.43231 11.1696C2.53508 11.3537 2.6866 11.5061 2.87067 11.6088C2.96282 11.6602 3.09804 11.7035 3.3714 11.7276C3.65282 11.7524 4.01854 11.7532 4.55914 11.7532L9.44086 11.7532C9.98145 11.7532 10.3472 11.7524 10.6286 11.7276C10.902 11.7035 11.0372 11.6602 11.1293 11.6088C11.3134 11.5061 11.4649 11.3537 11.5677 11.1696C11.6191 11.0775 11.6632 10.9422 11.6873 10.6689C11.7121 10.3875 11.7121 10.0216 11.7121 9.48114L12.9374 9.48114C12.9374 9.99983 12.9382 10.4289 12.9075 10.7765C12.8762 11.1323 12.8079 11.4615 12.6375 11.7669C12.424 12.1492 12.1081 12.4652 11.7258 12.6786C11.4205 12.8489 11.0919 12.9165 10.7363 12.9478C10.3886 12.9785 9.95962 12.9777 9.44086 12.9777L4.55914 12.9777C4.0404 12.9777 3.61141 12.9785 3.26373 12.9478C2.90815 12.9165 2.57947 12.8489 2.27423 12.6786C1.89185 12.4652 1.57596 12.1493 1.36249 11.7669C1.19206 11.4615 1.12384 11.1323 1.09247 10.7765C1.06184 10.4289 1.06256 9.99983 1.06256 9.48114L2.2879 9.48114Z"
-      fill="currentColor"
-    />
-    <path
-      d="M6.76715 1.04047C6.92129 1.01606 7.07871 1.01605 7.23285 1.04047C7.52171 1.08626 7.74854 1.22628 7.94037 1.38055C8.12326 1.5277 8.32481 1.72996 8.54706 1.95221L11.4267 4.8327L10.5602 5.69916L7.6806 2.81866C7.65727 2.79533 7.63472 2.77275 7.6131 2.75116L7.6131 9.70245L6.38776 9.70245L6.38776 2.7503C6.36582 2.77219 6.34307 2.79499 6.3194 2.81866L3.43976 5.69916L2.5733 4.8327L5.45294 1.95221C5.67529 1.72986 5.87667 1.52774 6.05963 1.38055C6.25147 1.22625 6.47827 1.08629 6.76715 1.04047Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="UploadOutline14" aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M12 15V2M7 7l5-5 5 5M3 16v2q0 3 3 3h12q3 0 3-3v-2" />
   </svg>
 )
 
 export const IconDownloadOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M15.3695 11.411L15.1234 12.8866C14.8869 14.3042 13.6603 15.3436 12.223 15.3436H3.77673C2.33958 15.3434 1.1128 14.3042 0.876343 12.8866L0.630249 11.411L2.05408 11.1747L2.29919 12.6493C2.41973 13.3713 3.04475 13.9001 3.77673 13.9003H12.223C12.9551 13.9002 13.58 13.3713 13.7006 12.6493L13.9457 11.1747L15.3695 11.411ZM8.72205 8.994C8.77717 8.93934 8.83792 8.88106 8.90271 8.81627L12.4828 5.23424L13.5043 6.25572L9.92224 9.8358C9.6395 10.1185 9.38763 10.3732 9.15857 10.5575C8.91892 10.7503 8.63953 10.9224 8.2865 10.9784C8.09711 11.0083 7.90363 11.0083 7.71423 10.9784C7.36106 10.9224 7.0809 10.7503 6.84119 10.5575C6.61215 10.3732 6.36022 10.1185 6.07751 9.8358L2.49646 6.25572L3.51697 5.23424L7.09705 8.81627C7.16219 8.88142 7.22331 8.94006 7.27869 8.99498V1.3065H8.72205V8.994Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="DownloadOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M12 2v13m-5-5 5 5 5-5M3 16v2q0 3 3 3h12q3 0 3-3v-2" />
   </svg>
 )
 
@@ -133,19 +80,8 @@ export const IconEditOutline16 = () => (
 )
 
 export const IconEllipsisOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M4.55146 8.00001C4.55146 8.63513 4.03659 9.15001 3.40146 9.15001C2.76634 9.15001 2.25146 8.63513 2.25146 8.00001C2.25146 7.36488 2.76634 6.85001 3.40146 6.85001C4.03659 6.85001 4.55146 7.36488 4.55146 8.00001Z"
-      fill="currentColor"
-    />
-    <path
-      d="M9.1476 8.00001C9.1476 8.63513 8.63273 9.15001 7.9976 9.15001C7.36248 9.15001 6.8476 8.63513 6.8476 8.00001C6.8476 7.36488 7.36248 6.85001 7.9976 6.85001C8.63273 6.85001 9.1476 7.36488 9.1476 8.00001Z"
-      fill="currentColor"
-    />
-    <path
-      d="M13.7486 8.00001C13.7486 8.63513 13.2338 9.15001 12.5986 9.15001C11.9635 9.15001 11.4486 8.63513 11.4486 8.00001C11.4486 7.36488 11.9635 6.85001 12.5986 6.85001C13.2338 6.85001 13.7486 7.36488 13.7486 8.00001Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="EllipsisOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M4.5 12h.1M12 12h.1M19.5 12h.1" />
   </svg>
 )
 
@@ -160,31 +96,8 @@ export const IconFollowsystemOutline16 = () => (
 )
 
 export const IconLightOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M11.3496 8C11.3496 6.14985 9.85015 4.65039 8 4.65039C6.14985 4.65039 4.65039 6.14985 4.65039 8C4.65039 9.85015 6.14985 11.3496 8 11.3496C9.85015 11.3496 11.3496 9.85015 11.3496 8ZM12.6504 8C12.6504 10.5681 10.5681 12.6504 8 12.6504C5.43188 12.6504 3.34961 10.5681 3.34961 8C3.34961 5.43188 5.43188 3.34961 8 3.34961C10.5681 3.34961 12.6504 5.43188 12.6504 8Z"
-      fill="currentColor"
-    />
-    <path d="M8.65039 0.5V2.5H7.34961V0.5H8.65039Z" fill="currentColor" />
-    <path d="M8.65039 13.5V15.5H7.34961V13.5H8.65039Z" fill="currentColor" />
-    <path
-      d="M3.15808 2.24035L4.57229 3.65456L3.6525 4.57435L2.23829 3.16014L3.15808 2.24035Z"
-      fill="currentColor"
-    />
-    <path
-      d="M12.3505 11.4327L13.7647 12.8469L12.8449 13.7667L11.4307 12.3525L12.3505 11.4327Z"
-      fill="currentColor"
-    />
-    <path
-      d="M2.24537 12.8469L3.65958 11.4327L4.57937 12.3525L3.16516 13.7667L2.24537 12.8469Z"
-      fill="currentColor"
-    />
-    <path
-      d="M11.4377 3.65455L12.852 2.24033L13.7718 3.16012L12.3575 4.57434L11.4377 3.65455Z"
-      fill="currentColor"
-    />
-    <path d="M0.5 7.35461H2.5V8.6554H0.5L0.5 7.35461Z" fill="currentColor" />
-    <path d="M13.5 7.35461H15.5V8.6554H13.5V7.35461Z" fill="currentColor" />
+  <svg data-glyph="LightOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M19 19l-1.4-1.4M5 19l1.4-1.4M19 5l-1.4 1.4" />
   </svg>
 )
 
@@ -206,114 +119,45 @@ export const IconLinkOutline14 = () => (
 )
 
 export const IconMenuOutline20 = () => (
-  <svg
-    width={20}
-    height={20}
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.6}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path d="M3.5 7h13M3.5 13h8.5" />
+  <svg data-glyph="MenuOutline20" aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M3 7h18M3 16h12" />
   </svg>
 )
 
 export const IconNewChatOutline20 = () => (
-  <svg
-    width={20}
-    height={20}
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.5}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <circle cx="10" cy="10" r="7.25" />
-    <path d="M10 6.75v6.5M6.75 10h6.5" />
+  <svg data-glyph="NewChatOutline20" aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M12 3H7Q3 3 3 7v10q0 4 4 4h10q4 0 4-4v-5M10 14l.8-3.6L18.4 3a2 2 0 0 1 2.8 2.8l-7.6 7.5Z" />
   </svg>
 )
 
 export const IconPanelLeftOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M9.67272 0.522841C10.8339 0.522841 11.76 0.522714 12.4963 0.602493C13.2453 0.683657 13.8789 0.854248 14.4264 1.25197C14.7504 1.48739 15.0355 1.77247 15.2709 2.0965C15.6686 2.64394 15.8392 3.27758 15.9204 4.02655C16.0002 4.7629 16 5.68895 16 6.85014V9.14986C16 10.3111 16.0002 11.2371 15.9204 11.9735C15.8392 12.7224 15.6686 13.3561 15.2709 13.9035C15.0355 14.2275 14.7504 14.5126 14.4264 14.748C13.8789 15.1458 13.2453 15.3163 12.4963 15.3975C11.76 15.4773 10.8339 15.4772 9.67272 15.4772H6.3273C5.16611 15.4772 4.24006 15.4773 3.50371 15.3975C2.75474 15.3163 2.1211 15.1458 1.57366 14.748C1.24963 14.5126 0.964549 14.2275 0.729131 13.9035C0.331407 13.3561 0.160817 12.7224 0.0796529 11.9735C-0.000126137 11.2371 1.25338e-09 10.3111 1.25338e-09 9.14986V6.85014C1.25329e-09 5.68895 -0.000126137 4.7629 0.0796529 4.02655C0.160817 3.27758 0.331407 2.64394 0.729131 2.0965C0.964549 1.77247 1.24963 1.48739 1.57366 1.25197C2.1211 0.854248 2.75474 0.683657 3.50371 0.602493C4.24006 0.522714 5.16611 0.522841 6.3273 0.522841H9.67272ZM5.54303 1.88715V14.1118C5.78636 14.1128 6.04709 14.1169 6.3273 14.1169H9.67272C10.8639 14.1169 11.7032 14.1164 12.3493 14.0465C12.9824 13.9779 13.3497 13.8494 13.6268 13.6482C13.8354 13.4966 14.0195 13.3125 14.1711 13.1039C14.3723 12.8268 14.5007 12.4595 14.5693 11.8264C14.6393 11.1803 14.6398 10.341 14.6398 9.14986V6.85014C14.6398 5.65896 14.6393 4.81967 14.5693 4.1736C14.5007 3.54048 14.3723 3.17318 14.1711 2.89609C14.0195 2.68747 13.8354 2.50337 13.6268 2.35179C13.3497 2.1506 12.9824 2.02212 12.3493 1.95353C11.7032 1.88358 10.8639 1.88307 9.67272 1.88307H6.3273C6.04709 1.88307 5.78636 1.8862 5.54303 1.88715ZM4.1828 1.91166C3.99125 1.9216 3.8148 1.93577 3.65076 1.95353C3.01764 2.02212 2.65034 2.1506 2.37325 2.35179C2.16463 2.50337 1.98052 2.68747 1.82895 2.89609C1.62776 3.17318 1.49928 3.54048 1.43069 4.1736C1.36074 4.81967 1.36023 5.65896 1.36023 6.85014V9.14986C1.36023 10.341 1.36074 11.1803 1.43069 11.8264C1.49928 12.4595 1.62776 12.8268 1.82895 13.1039C1.98052 13.3125 2.16463 13.4966 2.37325 13.6482C2.65034 13.8494 3.01764 13.9779 3.65076 14.0465C3.81478 14.0642 3.99127 14.0774 4.1828 14.0873V1.91166Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="PanelLeftOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M6 3.5h12q3.5 0 3.5 3.5v10q0 3.5-3.5 3.5H6q-3.5 0-3.5-3.5V7q0-3.5 3.5-3.5ZM9 4v16" />
   </svg>
 )
 
 export const IconPaperclipOutline16 = () => (
-  <svg
-    width={16}
-    height={16}
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.25}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path d="M13.2 7.6 8.3 12.5a3.3 3.3 0 0 1-4.7-4.7l5.2-5.2a2.2 2.2 0 0 1 3.1 3.1l-5.1 5.1a1.1 1.1 0 0 1-1.6-1.6l4.6-4.6" />
+  <svg data-glyph="PaperclipOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.45} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M12 4v16M4 12h16" />
   </svg>
 )
 
 export const IconRefreshOutline16 = () => (
-  <svg
-    width={16}
-    height={16}
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.25}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path d="M13.25 8a5.25 5.25 0 1 1-1.54-3.71" />
-    <path d="M13.25 2.5v3h-3" />
+  <svg data-glyph="RefreshOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M20.5 9A9 9 0 0 0 4 7M20.5 4v5h-5M3.5 15A9 9 0 0 0 20 17M3.5 20v-5h5" />
   </svg>
 )
 
 export const IconSendOutline16 = () => (
-  <svg
-    width={16}
-    height={16}
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.7}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path d="M8 13V3.2M3.6 7.4 8 3l4.4 4.4" />
+  <svg data-glyph="SendOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.45} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M12 20V4M5 11l7-7 7 7" />
   </svg>
 )
 
 /** 设置图标直接绘制路径，各实例在侧边栏和弹窗中独立显示。 */
 export const IconSettingsOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M14.0861 5.51366C13.8717 5.0575 13.588 4.58542 13.2889 4.18108C13.208 4.07172 13.1596 4.04373 13.0243 4.03054C12.4277 3.97255 11.8245 4.05527 11.2269 3.9972C10.7224 3.94816 10.3133 3.71661 10.0115 3.30919C9.66986 2.84777 9.43973 2.31343 9.09824 1.85234C9.01771 1.74365 8.96805 1.71589 8.83354 1.70282C8.29432 1.65044 7.70402 1.65061 7.16656 1.70282C7.03205 1.71589 6.98239 1.74365 6.90186 1.85234C6.56067 2.31303 6.33025 2.84774 5.98855 3.30919C5.68681 3.71661 5.27774 3.94816 4.77317 3.9972C4.17564 4.05527 3.57239 3.97255 2.97585 4.03054C2.84046 4.04373 2.79208 4.07172 2.71115 4.18108C2.41212 4.58542 2.12835 5.0575 1.91403 5.51366C1.85299 5.64359 1.85286 5.7018 1.91403 5.8319C2.14865 6.33077 2.49748 6.76892 2.73237 7.26854C2.9594 7.7515 2.96041 8.24717 2.73338 8.73044C2.49837 9.23061 2.14891 9.66837 1.91403 10.1681C1.85291 10.2982 1.85299 10.3564 1.91403 10.4863C2.12856 10.9429 2.41185 11.4142 2.71115 11.8189C2.79208 11.9283 2.84046 11.9563 2.97585 11.9694C3.57239 12.0274 4.17564 11.9447 4.77317 12.0028C5.27774 12.0518 5.68681 12.2834 5.98855 12.6908C6.33024 13.1522 6.56037 13.6866 6.90186 14.1476C6.98239 14.2563 7.03205 14.2841 7.16656 14.2972C7.70402 14.3494 8.29432 14.3495 8.83354 14.2972C8.96805 14.2841 9.01771 14.2563 9.09824 14.1476C9.43944 13.687 9.66985 13.1522 10.0115 12.6908C10.3133 12.2834 10.7224 12.0518 11.2269 12.0028C11.8244 11.9447 12.4271 12.0275 13.0243 11.9694C13.1596 11.9563 13.208 11.9283 13.2889 11.8189C13.5891 11.4131 13.872 10.942 14.0861 10.4863C14.1471 10.3564 14.1472 10.2982 14.0861 10.1681C13.8513 9.66861 13.5017 9.23061 13.2667 8.73044C13.0397 8.24717 13.0407 7.7515 13.2677 7.26854C13.5026 6.7689 13.8513 6.33106 14.0861 5.8319C14.1472 5.7018 14.1471 5.64359 14.0861 5.51366ZM15.3035 6.40373C15.0685 6.90359 14.7188 7.34119 14.4841 7.84037C14.4231 7.97025 14.423 8.02855 14.4841 8.15861C14.7189 8.65833 15.0685 9.09611 15.3035 9.59626C15.5308 10.0801 15.5308 10.5744 15.3035 11.0582C15.052 11.5933 14.7225 12.1426 14.37 12.6191C14.0685 13.0265 13.6581 13.259 13.1536 13.3081C12.5566 13.366 11.9541 13.2835 11.3573 13.3414C11.2228 13.3545 11.1731 13.3823 11.0926 13.491C10.7511 13.9521 10.521 14.4864 10.1793 14.9478C9.87828 15.3542 9.46719 15.5869 8.96387 15.6358C8.34008 15.6964 7.66194 15.6966 7.03623 15.6358C6.53291 15.5869 6.12182 15.3542 5.82084 14.9478C5.47911 14.4863 5.24878 13.9517 4.90753 13.491C4.82701 13.3823 4.77734 13.3545 4.64284 13.3414C4.04647 13.2835 3.44373 13.366 2.84653 13.3081C2.34201 13.259 1.93164 13.0265 1.63013 12.6191C1.27867 12.144 0.948453 11.5941 0.696621 11.0582C0.469315 10.5744 0.469279 10.0801 0.696621 9.59626C0.931628 9.09613 1.2813 8.65807 1.51597 8.15861C1.57708 8.02855 1.57702 7.97025 1.51597 7.84037C1.28117 7.34095 0.931635 6.9036 0.696621 6.40373C0.469213 5.91992 0.469367 5.42562 0.696621 4.94183C0.948441 4.40587 1.27868 3.85598 1.63013 3.38092C1.93164 2.97349 2.34201 2.74095 2.84653 2.6919C3.44353 2.63397 4.04599 2.71649 4.64284 2.65856C4.77734 2.64549 4.82701 2.61774 4.90753 2.50904C5.24905 2.04792 5.47913 1.51362 5.82084 1.05219C6.12182 0.645806 6.53291 0.413119 7.03623 0.364178C7.66002 0.303556 8.33816 0.303369 8.96387 0.364178C9.46719 0.413119 9.87828 0.645806 10.1793 1.05219C10.521 1.51365 10.7513 2.04828 11.0926 2.50904C11.1731 2.61774 11.2228 2.64549 11.3573 2.65856C11.9541 2.71649 12.5566 2.63397 13.1536 2.6919C13.6581 2.74095 14.0685 2.97349 14.37 3.38092C14.7214 3.85598 15.0517 4.40587 15.3035 4.94183C15.5307 5.42562 15.5309 5.91992 15.3035 6.40373Z"
-      fill="currentColor"
-    />
-    <path
-      d="M9.13764 7.99999C9.13764 7.3715 8.62855 6.8624 8.00005 6.8624C7.37155 6.8624 6.86246 7.3715 6.86246 7.99999C6.86246 8.62849 7.37155 9.13759 8.00005 9.13759C8.62855 9.13759 9.13764 8.62849 9.13764 7.99999ZM10.4834 7.99999C10.4834 9.37126 9.37132 10.4833 8.00005 10.4833C6.62878 10.4833 5.51674 9.37126 5.51674 7.99999C5.51674 6.62873 6.62878 5.51669 8.00005 5.51669C9.37132 5.51669 10.4834 6.62873 10.4834 7.99999Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="SettingsOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M9.5 2h5l.7 2.6 2 .9 2.5-.6 2.3 4-1.8 2v2.2l1.8 2-2.3 4-2.5-.6-2 .9-.7 2.6h-5l-.7-2.6-2-.9-2.5.6-2.3-4 1.8-2v-2.2L2 8.9l2.3-4 2.5.6 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" />
   </svg>
 )
 
@@ -327,13 +171,13 @@ export const IconStopFill16 = () => (
 )
 
 export const IconThinkOutline14 = () => (
-  <svg
+  <svg data-orbit=""
     width={14}
     height={14}
     viewBox="0 0 14 14"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.1}
+    strokeWidth={1.15}
     strokeLinecap="round"
     strokeLinejoin="round"
     xmlns="http://www.w3.org/2000/svg"
@@ -345,14 +189,14 @@ export const IconThinkOutline14 = () => (
   </svg>
 )
 
-export const IconThinkOutline16 = () => (
-  <svg
+export const IconThinkOutline16 = ({ active = false }: { active?: boolean }) => (
+  <svg data-orbit=""
     width={16}
     height={16}
     viewBox="0 0 16 16"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.2}
+    strokeWidth={1.35}
     strokeLinecap="round"
     strokeLinejoin="round"
     xmlns="http://www.w3.org/2000/svg"
@@ -361,15 +205,19 @@ export const IconThinkOutline16 = () => (
     <ellipse cx="8" cy="8" rx="6.4" ry="2.6" transform="rotate(45 8 8)" />
     <ellipse cx="8" cy="8" rx="6.4" ry="2.6" transform="rotate(-45 8 8)" />
     <circle cx="8" cy="8" r="0.7" fill="currentColor" />
+    {active && (
+      <path
+        pathLength={100}
+        d="M11.4066 8 A6.4 2.6 45 0 1 4.5934 8 A6.4 2.6 45 0 1 11.4066 8
+           A6.4 2.6 -45 0 1 4.5934 8 A6.4 2.6 -45 0 1 11.4066 8 Z"
+      />
+    )}
   </svg>
 )
 
 export const IconTrashOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M14.4782 4.84067L14.2138 10.1152C14.1102 12.1872 14.067 13.0115 13.3866 13.9607C13.1044 14.3546 12.7498 14.6912 12.3424 14.9535C11.8239 15.2872 11.2415 15.4316 10.5585 15.4998C9.88727 15.5668 9.04946 15.5656 7.99998 15.5656C6.95051 15.5656 6.1127 15.5668 5.44142 15.4998C4.75851 15.4316 4.17602 15.2872 3.65753 14.9535C3.25012 14.6912 2.89559 14.3546 2.61332 13.9607C1.93296 13.0115 1.88979 12.1872 1.78619 10.1152L1.52179 4.84067L2.89006 4.77277L3.15343 10.0463C3.26221 12.2218 3.32452 12.6015 3.72646 13.1624C3.90825 13.4161 4.13686 13.6334 4.39927 13.8023C4.66204 13.9714 5.00263 14.0792 5.57825 14.1367C6.16562 14.1953 6.92298 14.1963 7.99998 14.1963C9.07699 14.1963 9.83434 14.1953 10.4217 14.1367C10.9973 14.0792 11.3379 13.9714 11.6007 13.8023C11.8631 13.6334 12.0917 13.4161 12.2735 13.1624C12.6755 12.6015 12.7378 12.2218 12.8465 10.0463L13.1099 4.77277L14.4782 4.84067ZM5.43011 6.22849H6.7994V11.3909H5.43011V6.22849ZM9.20056 6.22849H10.5699V11.3909H9.20056V6.22849ZM8.53597 0.434431C9.17976 0.434431 9.6522 0.426926 10.0966 0.571258C10.2357 0.616451 10.3717 0.672554 10.502 0.738948C10.9182 0.951107 11.2464 1.29099 11.7015 1.74612L12.4978 2.54136H15.3742V3.91169H0.625732V2.54136H3.50218L4.29845 1.74612C4.75358 1.29099 5.08174 0.951107 5.49801 0.738948C5.62831 0.672554 5.76425 0.616451 5.90334 0.571258C6.34776 0.426926 6.82021 0.434431 7.46399 0.434431H8.53597ZM7.46399 1.80476C6.73208 1.80476 6.51641 1.81187 6.32617 1.87369C6.25545 1.89667 6.18668 1.92533 6.12041 1.95907C5.96398 2.03878 5.82348 2.16253 5.44142 2.54136H10.5585C10.1765 2.16253 10.036 2.03878 9.87955 1.95907C9.81329 1.92533 9.74452 1.89667 9.6738 1.87369C9.48356 1.81187 9.26789 1.80476 8.53597 1.80476H7.46399Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="TrashOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M3 6h18M9 6V3h6v3M6 6l1 13q0 2 2 2h6q2 0 2-2l1-13M10 10v7m4-7v7" />
   </svg>
 )
 
@@ -439,20 +287,8 @@ export const IconCheckedOutline14 = () => (
 )
 
 export const IconGlobeLanguageOutline14 = () => (
-  <svg
-    width={14}
-    height={14}
-    viewBox="0 0 14 14"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.1}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <circle cx="7" cy="7" r="5.6" />
-    <path d="M1.4 7h11.2M7 1.4c1.6 1.5 2.3 3.4 2.3 5.6S8.6 11.1 7 12.6M7 1.4C5.4 2.9 4.7 4.8 4.7 7s.7 4.1 2.3 5.6" />
+  <svg data-glyph="GlobeLanguageOutline14" aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2C6 7 6 17 12 22 18 17 18 7 12 2Z" />
   </svg>
 )
 
@@ -497,28 +333,14 @@ export const IconPinOutline16 = ({ off = false }: { off?: boolean }) => (
 )
 
 export const IconMailOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="1.15" y="2.9" width="13.7" height="10.2" rx="2.2" stroke="currentColor" strokeWidth="1.3" />
-    <path
-      d="M1.9 4.4 7.1 8.3a1.5 1.5 0 0 0 1.8 0l5.2-3.9"
-      stroke="currentColor"
-      strokeWidth="1.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+  <svg data-glyph="MailOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3ZM4 6l8 6 8-6" />
   </svg>
 )
 
 export const IconSearchOutline16 = () => (
-  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M11.748 6.7028C11.748 3.90104 9.47653 1.62976 6.6748 1.62956C3.87291 1.62956 1.60156 3.90091 1.60156 6.7028C1.60176 9.50453 3.87304 11.776 6.6748 11.776C9.47641 11.7759 11.7479 9.50441 11.748 6.7028ZM13.0479 6.7028C13.0477 10.2224 10.1944 13.0757 6.6748 13.0759C3.15507 13.0759 0.300977 10.2225 0.300781 6.7028C0.300781 3.18294 3.15494 0.328781 6.6748 0.328781C10.1945 0.328977 13.0479 3.18307 13.0479 6.7028Z"
-      fill="currentColor"
-    />
-    <path
-      d="M15.6991 14.7513L14.7792 15.6712L11.3974 12.2894L12.3173 11.3694L15.6991 14.7513Z"
-      fill="currentColor"
-    />
+  <svg data-glyph="SearchOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5" />
   </svg>
 )
 
@@ -536,36 +358,11 @@ export const IconSearchWarningOutline16 = () => (
 )
 
 /** 新对话 */
-export const NewChatIcon = () => {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <path
-        d="M8 0.599609C3.91309 0.599609 0.599609 3.91309 0.599609 8C0.599609 9.13376 0.855461 10.2098 1.3125 11.1719L1.5918 11.7588L2.76562 11.2012L2.48633 10.6143C2.11034 9.82278 1.90039 8.93675 1.90039 8C1.90039 4.63106 4.63106 1.90039 8 1.90039C11.3689 1.90039 14.0996 4.63106 14.0996 8C14.0996 11.3689 11.3689 14.0996 8 14.0996C7.31041 14.0996 6.80528 14.0514 6.35742 13.9277C5.91623 13.8059 5.49768 13.6021 4.99707 13.2529C4.26492 12.7422 3.21611 12.5616 2.35156 13.1074L2.33789 13.1162L2.32422 13.126L1.58789 13.6436L2.01953 14.9297L3.0459 14.207C3.36351 14.0065 3.83838 14.0294 4.25293 14.3184C4.84547 14.7317 5.39743 15.011 6.01172 15.1807C6.61947 15.3485 7.25549 15.4004 8 15.4004C12.0869 15.4004 15.4004 12.0869 15.4004 8C15.4004 3.91309 12.0869 0.599609 8 0.599609ZM7.34473 4.93945V7.34961H4.93945V8.65039H7.34473V11.0605H8.64551V8.65039H11.0605V7.34961H8.64551V4.93945H7.34473Z"
-        fill="currentColor"
-      />
-    </svg>
-  )
-}
+export const NewChatIcon = IconNewChatOutline20
 
-/**
- * 语音输入入口：16px 框内的麦克风。
- * 按 Figma 输入框里那一版矢量绘制，其 0.1 的描边已折算进轮廓，这里只用填充。
- */
 export const IconMicOutline16 = () => (
-  <svg
-    width={16}
-    height={16}
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.25}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <rect x="5.6" y="1.9" width="4.8" height="8.1" rx="2.4" />
-    <path d="M3.2 7.6a4.8 4.8 0 0 0 9.6 0M8 12.4v1.9" />
+  <svg data-glyph="MicOutline16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0ZM4.5 11a7.5 7.5 0 0 0 15 0M12 19v3" />
   </svg>
 )
 
@@ -635,22 +432,8 @@ export const IconToastError16 = () => (
 
 /** 细线垃圾桶，和其它重绘过的图标同一套笔触 */
 export const IconTrashThin16 = () => (
-  <svg
-    width={16}
-    height={16}
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.25}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path d="M2.5 4h11" />
-    <path d="M6 4V2.75c0-.41.34-.75.75-.75h2.5c.41 0 .75.34.75.75V4" />
-    <path d="M3.75 4l.6 8.4c.06.9.8 1.6 1.7 1.6h3.9c.9 0 1.64-.7 1.7-1.6l.6-8.4" />
-    <path d="M6.6 7v4M9.4 7v4" />
+  <svg data-glyph="TrashThin16" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M3 6h18M9 6V3h6v3M6 6l1 13q0 2 2 2h6q2 0 2-2l1-13M10 10v7m4-7v7" />
   </svg>
 )
 

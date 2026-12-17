@@ -55,22 +55,22 @@
 
   35% {
     opacity: 1;
-    transform: translateY(-3px) scale(1.1);
+    transform: translateY(-1px) scale(1.12);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .waitingDots i {
-    animation-duration: 2.8s;
+    animation:none;opacity:.65;
   }
 }
 
 .waitingText {
-  font-family: var(--ds-font-family-code);
-  font-size: 11px;
+  font-family: inherit;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--dsw-alias-label-tertiary);
-  animation: waiting-text-in 0.6s ease 0.8s both;
+  animation: waiting-text-in 0.28s ease 0.45s both;
 }
 
 @keyframes waiting-text-in {

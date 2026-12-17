@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { useIsMobile, useNoPageBounce } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
-import { IconDataOutline16 } from '../base/icons.js'
+import { newChat } from '../../services/chat/store.js'
+import { IconDataOutline16, IconNewChatOutline20 } from '../base/icons.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
 import { MessageList } from '../messages/MessageList.js'
 import { RoundSelectBar } from '../messages/RoundSelectBar.js'
@@ -36,13 +37,13 @@ export const SessionView = ({
   const [contextOpen, setContextOpen] = useState(false)
   const inputRef = useNoPageBounce<HTMLDivElement>(isMobile)
   return (
-    <div className={styles.view}>
+    <div className={styles.view} data-conversation="">
       {isMobile ? (
         <MobileHeader title={title} onContext={() => setContextOpen(true)} />
       ) : (
-        <div className={styles.header}>
+        <div className={styles.header} data-chat-header="">
           <div className={clsx(styles.title, siderCollapsed && styles.withCollapsedSider)}>
-            <span className={styles.titleText}>{title}</span>
+            <span title={title} className={styles.titleText}>{title}</span>
           </div>
           <button
             className={styles.contextButton}
@@ -52,13 +53,19 @@ export const SessionView = ({
             <IconDataOutline16 />
             {t('contextManagerButton')}
           </button>
+          {!siderCollapsed && (
+            <button type="button" className="ocean-new" aria-label={t('newChat')} title={t('newChat')} onClick={newChat}>
+              <IconNewChatOutline20 />
+            </button>
+          )}
         </div>
       )}
       <MessageList
+        key={session.id}
         session={session}
         streaming={streaming}
         footer={
-          <div ref={inputRef} className={styles.inputContainer}>
+          <div data-ocean-footer="" ref={inputRef} className={styles.inputContainer}>
             {selecting ? (
               <RoundSelectBar session={session} />
             ) : (

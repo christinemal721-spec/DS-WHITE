@@ -14,11 +14,7 @@
     transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
   outline: none;
 
-  /* 按下 / 悬停：背后一层淡淡的冰蓝微光，图标跟着亮一点 */
-  &:active:not(:disabled) {
-    background: radial-gradient(circle, var(--white-icon-glow) 0%, transparent 70%);
-    color: var(--white-icon-active);
-  }
+  /* 悬停时保留主题反馈，点击时由统一动效处理。 */
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
@@ -59,3 +55,6 @@
 .primary {
   color: var(--white-icon);
 }
+
+.button svg[data-glyph]{width:18px;height:18px}
+.button.xl svg[data-glyph],.button.m svg[data-glyph]{width:21px;height:21px}

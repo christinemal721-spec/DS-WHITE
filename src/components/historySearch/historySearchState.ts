@@ -21,8 +21,20 @@ export const useHistorySearch = create<HistorySearchState>(() => ({
 let inputEl: HTMLInputElement | null = null
 let pageEl: HTMLElement | null = null
 
+// The keyboard can pan the visual viewport independently of this fixed page.
+const alignSearch = () => {
+  pageEl?.style.setProperty('--search-offset', Math.max(0, window.visualViewport?.offsetTop ?? 0) + 'px')
+}
+
 export const registerSearchPage = (page: HTMLElement | null, input: HTMLInputElement | null) => {
+  window.visualViewport?.removeEventListener('resize', alignSearch)
+  window.visualViewport?.removeEventListener('scroll', alignSearch)
+  if (page) {
+    window.visualViewport?.addEventListener('resize', alignSearch)
+    window.visualViewport?.addEventListener('scroll', alignSearch)
+  }
   pageEl = page
+  alignSearch()
   inputEl = input
 }
 
@@ -39,10 +51,13 @@ export const openHistorySearch = (from: Element | null) => {
   const origin = toRect(from)
   if (pageEl && origin) {
     // 起点要「瞬间」就位：关掉过渡写入按钮位置，强制布局后再恢复，展开才是从按钮长出来
+    const dock = pageEl.querySelector<HTMLElement>('.ocean-dock')
+    if (dock) dock.style.transition = 'none'
     pageEl.style.transition = 'none'
     setOrigin(pageEl, origin)
     void pageEl.getBoundingClientRect()
     pageEl.style.transition = ''
+    if (dock) dock.style.transition = ''
   }
   flushSync(() => useHistorySearch.setState({ open: true, origin, closing: 'shrink' }))
   inputEl?.focus({ preventScroll: true })

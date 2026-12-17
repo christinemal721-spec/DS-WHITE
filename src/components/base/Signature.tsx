@@ -19,6 +19,7 @@ export const Signature = ({
   variant = 'gradient',
   splashTarget = false,
   glow = true,
+  tinted = false,
   className,
 }: {
   width: number
@@ -30,6 +31,7 @@ export const Signature = ({
   splashTarget?: boolean
   /** false：只显示签名本身，不垫光晕（侧栏） */
   glow?: boolean
+  tinted?: boolean
   className?: string
 }) => (
   <span
@@ -40,6 +42,13 @@ export const Signature = ({
     style={{ '--sig-width': `${width}px` } as CSSProperties}
   >
     {glow ? <img className={styles.glow} src={SOURCES[variant]} alt="" draggable={false} /> : null}
-    <img className={styles.ink} src={SOURCES[variant]} alt="" draggable={false} />
+    {tinted ? (
+      <span className={styles.ink}>
+        <span className="signature-tint" style={{
+          maskImage: `url(${SOURCES[variant]})`,
+          WebkitMaskImage: `url(${SOURCES[variant]})`,
+        }} />
+      </span>
+    ) : <img className={styles.ink} src={SOURCES[variant]} alt="" draggable={false} />}
   </span>
 )

@@ -21,7 +21,6 @@ export const BackupPrompt = () => {
       <button
         type="button"
         className={styles.action}
-        data-ripple
         onClick={() => void saveLatestBackup()}
       >
         {t(prompt === 'permission' ? 'backupAuthorize' : 'backupSaveToFiles')}

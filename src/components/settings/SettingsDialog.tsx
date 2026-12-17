@@ -1,11 +1,15 @@
+import { Switch } from '../base/Switch.js'
+import {
+  toggleReadAloud,
+  stopReadAloud,
+  useReadAloud,
+  describeReadAloudError,
+} from '../../services/speech/readAloud.js'
 import clsx from 'clsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  IconDarkOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
-  IconFollowsystemOutline16,
-  IconLightOutline16,
   IconSettingsOutline16,
   IconUploadOutline14,
 } from '../base/icons.js'
@@ -45,7 +49,6 @@ import { ApiEndpointField } from './ApiEndpointField.js'
 import { ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
-import { playSendSound } from '../../utils/sound.js'
 import { haptic } from '../../utils/haptic.js'
 import {
   pickBackupTarget,
@@ -110,7 +113,7 @@ const SettingsContent = ({
       <Modal
         title={t('settings')}
         closable
-        motion="sheet"
+        motion="ocean" edgeDisabled={historyDelete.busy}
         className={styles.dialog}
         mainClassName={styles.dialogMain}
         onClose={() => {
@@ -146,26 +149,32 @@ const SettingsContent = ({
         >
           {section === 'general' ? (
             <>
+              <h3 className="wm-section">{t('uiAppearance')}</h3>
               <ThemeSetting />
               <LocaleSetting />
               <FontSizeSetting />
+              <h3 className="wm-section">{t('uiChat')}</h3>
               <AutoCollapseThinkingSetting />
               <AutoCompactSetting />
+              <h3 className="wm-section">{t('uiSound')}</h3>
               <SoundEffectsSetting />
               <TtsVoiceSetting />
               <LocationSetting />
+              <h3 className="wm-section">{t('uiAbout')}</h3>
               <DevCreditsSetting />
             </>
           ) : (
             <>
+              <h3 className="wm-section">{t('uiModels')}</h3>
               <ApiEndpointField
+                keyField={<ApiKeyField editor={apiKeyEditor} />}
                 onSourceSwitched={() => {
                   apiKeyEditor.form.setValue('')
                   apiKeyEditor.setEditing(false)
                 }}
               />
-              <ApiKeyField editor={apiKeyEditor} />
               {apiSource === 'deepseek' ? <BalanceSetting /> : null}
+              <h3 className="wm-section">{t('uiHistory')}</h3>
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <AutoBackupSetting />
@@ -279,7 +288,22 @@ const LocationSetting = () => {
 
   return (
     <SettingCell
-      label={t('settingsLocation')}
+      label={
+        <span className="wm-location-label">
+          {t('settingsLocation')}
+          {location && (
+            <button
+              type="button"
+              onClick={() => {
+                setLocation(null)
+                showToast(t('locationCleared'))
+              }}
+            >
+              {t('clearLocation')}
+            </button>
+          )}
+        </span>
+      }
       status={null}
       className={styles.locationCell}
       action={
@@ -357,68 +381,61 @@ const LocaleSetting = () => {
 /** 正文字体大小：影响对话里的正文、气泡和标题 */
 const FontSizeSetting = () => {
   const t = useTranslate()
-  const fontSize = useSettings((state) => state.fontSize)
+  const size = useSettings((state) => state.fontSize)
+  const options = ['xsmall', 'small', 'standard', 'large', 'xlarge'] as const
+  const labels = [
+    t('settingsFontSizeXSmall'),
+    t('settingsFontSizeSmall'),
+    t('settingsFontSizeStandard'),
+    t('settingsFontSizeLarge'),
+    t('settingsFontSizeXLarge'),
+  ]
+  const index = options.indexOf(size)
   return (
-    <SettingCell
-      label={t('settingsFontSize')}
-      status={null}
-      action={
-        <Select
-          ariaLabel={t('settingsFontSize')}
-          value={fontSize}
-          options={[
-            { value: 'xsmall', label: t('settingsFontSizeXSmall') },
-            { value: 'small', label: t('settingsFontSizeSmall') },
-            { value: 'standard', label: t('settingsFontSizeStandard') },
-            { value: 'large', label: t('settingsFontSizeLarge') },
-            { value: 'xlarge', label: t('settingsFontSizeXLarge') },
-          ]}
-          onChange={setFontSize}
+    <div className={styles.cell}>
+      <label className="pref-size">
+        {t('settingsFontSize')}
+        <span>{labels[index]}</span>
+        <input
+          type="range"
+          data-no-sheet-drag
+          aria-label={t('settingsFontSize')}
+          min={0}
+          max={4}
+          step={1}
+          value={index}
+          aria-valuetext={labels[index]}
+          onChange={(e) => setFontSize(options[Number(e.target.value)])}
         />
-      }
-    />
-  )
-}
-
-/** 深度思考自动折叠：正文开始输出后收起思考过程 */
-const OnOffSelect = ({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: boolean
-  onChange: (value: boolean) => void
-}) => {
-  const t = useTranslate()
-  return (
-    <Select
-      ariaLabel={label}
-      value={value ? 'on' : 'off'}
-      options={[
-        { value: 'on', label: t('settingsSoundEffectsOn') },
-        { value: 'off', label: t('settingsSoundEffectsOff') },
-      ]}
-      onChange={(next) => onChange(next === 'on')}
-    />
+      </label>
+      <div className="pref-preview">{t('fontPreview')}</div>
+    </div>
   )
 }
 
 const AutoCompactSetting = () => {
   const t = useTranslate()
-  const autoCompact = useSettings((state) => state.autoCompact)
+  const enabled = useSettings((state) => state.autoCompact)
+  const [details, show] = useState(false)
   return (
     <SettingCell
-      label={t('settingsAutoCompact')}
-      description={t('settingsAutoCompactDescription')}
-      status={null}
-      action={
-        <OnOffSelect
-          label={t('settingsAutoCompact')}
-          value={autoCompact}
-          onChange={setAutoCompact}
-        />
+      label={
+        <>
+          {t('settingsAutoCompact')}{' '}
+          <button
+            type="button"
+            className="pref-help"
+            aria-expanded={details}
+            aria-label={t('contextHelp')}
+            onClick={() => show(!details)}
+          >
+            ⓘ
+          </button>
+        </>
       }
+      description={t(details ? 'settingsAutoCompactDescription' : 'compactBrief')}
+      status={null}
+      action={<Switch label={t('settingsAutoCompact')} value={enabled} onChange={setAutoCompact} />}
     />
   )
 }
@@ -450,7 +467,7 @@ const AutoBackupSetting = () => {
           fileTarget ? 'settingsAutoBackupDescription' : 'settingsBackupReminderDescription'
         )}
         status={null}
-        action={<OnOffSelect label={title} value={autoBackup} onChange={setAutoBackup} />}
+        action={<Switch label={title} value={autoBackup} onChange={setAutoBackup} />}
       />
       {autoBackup ? (
         <SettingCell
@@ -500,14 +517,10 @@ const AutoCollapseThinkingSetting = () => {
       description={t('settingsAutoCollapseThinkingDescription')}
       status={null}
       action={
-        <Select
-          ariaLabel={t('settingsAutoCollapseThinking')}
-          value={autoCollapse ? 'on' : 'off'}
-          options={[
-            { value: 'on', label: t('settingsSoundEffectsOn') },
-            { value: 'off', label: t('settingsSoundEffectsOff') },
-          ]}
-          onChange={(value) => setAutoCollapseThinking(value === 'on')}
+        <Switch
+          label={t('settingsAutoCollapseThinking')}
+          value={autoCollapse}
+          onChange={setAutoCollapseThinking}
         />
       }
     />
@@ -524,18 +537,11 @@ const SoundEffectsSetting = () => {
       description={t('settingsSoundEffectsDescription')}
       status={null}
       action={
-        <Select
-          ariaLabel={t('settingsSoundEffects')}
-          value={soundEffects ? 'on' : 'off'}
-          options={[
-            { value: 'on', label: t('settingsSoundEffectsOn') },
-            { value: 'off', label: t('settingsSoundEffectsOff') },
-          ]}
-          onChange={(value) => {
-            setSoundEffects(value === 'on')
-            if (value === 'on') {
-              playSendSound()
-            }
+        <Switch
+          label={t('settingsSoundEffects')}
+          value={soundEffects}
+          onChange={(next) => {
+            setSoundEffects(next)
           }}
         />
       }
@@ -547,9 +553,43 @@ const SoundEffectsSetting = () => {
 const TtsVoiceSetting = () => {
   const t = useTranslate()
   const ttsVoice = useSettings((state) => state.ttsVoice)
+  const supported = useSettings((state) => state.apiSource === 'deepseek')
+  const hasKey = useSettings((state) => !!state.apiKey)
+  const playing = useReadAloud((state) => state.messageId === 'settings-voice-preview')
+  useEffect(
+    () => () => {
+      if (useReadAloud.getState().messageId === 'settings-voice-preview') {
+        stopReadAloud()
+      }
+    },
+    [ttsVoice]
+  )
+  const preview = () => {
+    if (!hasKey) {
+      showToast(t('voiceNeedsKey'))
+      return
+    }
+    try {
+      toggleReadAloud('settings-voice-preview', t('voiceSample'), (error) =>
+        showToast(describeReadAloudError(error))
+      )
+    } catch (error) {
+      showToast(describeReadAloudError(error))
+    }
+  }
   return (
     <SettingCell
-      label={t('settingsTtsVoice')}
+      label={
+        <>
+          {t('settingsTtsVoice')}
+          {supported && (
+            <button type="button" className="pref-help" onClick={preview}>
+              {t(playing ? 'ttsStop' : 'previewVoice')}
+            </button>
+          )}
+        </>
+      }
+      description={supported ? undefined : t('voiceUnavailable')}
       status={null}
       action={
         <Select
@@ -604,50 +644,27 @@ const ImportConfirm = ({
   )
 }
 
-const themeOptions: { value: ThemePreference; label: TranslationKey; icon: ReactNode }[] = [
-  {
-    value: 'light',
-    label: 'avatarMenuSettingsDialogThemeSelectLightOption',
-    icon: <IconLightOutline16 />,
-  },
-  {
-    value: 'dark',
-    label: 'avatarMenuSettingsDialogThemeSelectDarkOption',
-    icon: <IconDarkOutline16 />,
-  },
-  {
-    value: 'system',
-    label: 'avatarMenuSettingsDialogThemeSelectSystemOption',
-    icon: <IconFollowsystemOutline16 />,
-  },
-]
-
-/**
- * 主题项：标题下方浅色 / 深色 / 跟随系统三个选块。
- * 与下方语言选项连续排列。
- */
 const ThemeSetting = () => {
   const t = useTranslate()
-  const themePreference = useSettings((state) => state.themePreference)
+  const value = useSettings((state) => state.themePreference)
   const label = t('avatarMenuSettingsDialogThemeItemLabel')
+  const choices: [ThemePreference, string][] = [
+    ['light', t('avatarMenuSettingsDialogThemeSelectLightOption')],
+    ['dark', t('avatarMenuSettingsDialogThemeSelectDarkOption')],
+    ['system', t('avatarMenuSettingsDialogThemeSelectSystemOption')],
+  ]
   return (
-    <div className={styles.theme}>
-      {label}
-      <div role="radiogroup" aria-label={label} className={styles.themeOptions}>
-        {themeOptions.map((option) => (
+    <div className={styles.cell}>
+      <div className={styles.label}>{label}</div>
+      <div className="pref-theme" role="group" aria-label={label}>
+        {choices.map(([key, name]) => (
           <button
-            key={option.value}
             type="button"
-            role="radio"
-            aria-checked={themePreference === option.value}
-            className={clsx(
-              styles.themeOption,
-              themePreference === option.value && styles.themeOptionSelected
-            )}
-            onClick={() => setThemePreference(option.value)}
+            key={key}
+            aria-pressed={value === key}
+            onClick={() => setThemePreference(key)}
           >
-            {option.icon}
-            {t(option.label)}
+            {name}
           </button>
         ))}
       </div>
@@ -700,7 +717,10 @@ const useSectionSwipe = (
       panel.style.opacity = ''
     }
     const onStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) {
+      if (
+        event.touches.length !== 1 || event.touches[0].clientX <= 28 ||
+        (event.target instanceof Element && event.target.closest('[data-no-sheet-drag]'))
+      ) {
         drag = null
         return
       }
@@ -777,6 +797,7 @@ const CREDITS = [
   { key: 'harness', name: 'DeepSeek Harness', height: 26 },
   { key: 'deepseek', name: 'DeepSeek', height: 32 },
   { key: 'claude', name: 'Claude', height: 30 },
+  { key: 'codex', name: 'Codex', height: 44 },
   { key: 'python', name: 'Python', height: 36 },
 ] as const
 
@@ -816,21 +837,36 @@ const DevCreditsSetting = () => {
                 data-motion="rise"
                 style={{ animationDelay: `${80 + index * 60}ms` }}
               >
-                <img
-                  className={clsx(styles.creditLogo, styles.creditLight)}
-                  src={`icons/credits/${item.key}-light.png`}
-                  alt={item.name}
-                  style={{ height: item.height }}
-                  draggable={false}
-                />
-                <img
-                  className={clsx(styles.creditLogo, styles.creditDark)}
-                  src={`icons/credits/${item.key}-dark.png`}
-                  alt=""
-                  aria-hidden="true"
-                  style={{ height: item.height }}
-                  draggable={false}
-                />
+                {item.key === 'codex' ? (
+                  <span className="wm-codex-credit">
+                    <img
+                      src="icons/credits/codex.png"
+                      alt=""
+                      height={item.height}
+                      width={item.height}
+                      draggable={false}
+                    />
+                    {item.name}
+                  </span>
+                ) : (
+                  <>
+                    <img
+                      className={clsx(styles.creditLogo, styles.creditLight)}
+                      src={`icons/credits/${item.key}-light.png`}
+                      alt={item.name}
+                      style={{ height: item.height }}
+                      draggable={false}
+                    />
+                    <img
+                      className={clsx(styles.creditLogo, styles.creditDark)}
+                      src={`icons/credits/${item.key}-dark.png`}
+                      alt=""
+                      aria-hidden="true"
+                      style={{ height: item.height }}
+                      draggable={false}
+                    />
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -856,7 +892,7 @@ const SettingCell = ({
   action,
   className,
 }: {
-  label: string
+  label: ReactNode
   description?: string
   /** 描述下方再小一档的补充说明 */
   note?: string

@@ -1,6 +1,6 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo, useEffect } from 'react'
+import { memo } from 'react'
 import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
@@ -9,7 +9,6 @@ import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
-import { startThinkingSound } from '../../utils/sound.js'
 import { Button } from '../base/Button.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { SiteThumbnails } from '../search/SiteLogo.js'
@@ -48,6 +47,14 @@ export const AssistantMessage = memo(function AssistantMessage({
   const view = useReplyView(message, streaming)
   const panelEntry = useSearchPanel((state) => state.entry)
   const notice = streaming ? null : describeReply(message)
+  const problem = message.error
+  const retryable =
+    message.status === 'error' &&
+    problem &&
+    !notice?.action &&
+    (problem.kind === 'upload'
+      ? problem.retryable
+      : problem.kind === 'network' || problem.status === 429 || (problem.status ?? 0) >= 500)
   // 安全拒绝：已下发的思考与正文按协议丢弃，只显示模板答复。
   const refused = message.stopReason === 'refusal'
   const answer = refused ? null : view.answer
@@ -59,9 +66,6 @@ export const AssistantMessage = memo(function AssistantMessage({
   const waiting =
     compacting || (streaming && view.steps.length === 0 && !view.answer && !message.thinking)
   const summaryEntry = `${message.id}-summary`
-  // 深度思考中：开始时一声轻鸣，之后随光点呼吸；正文开始输出就停
-  const deepThinking = streaming && !!message.thinking && !view.answer
-  useEffect(() => (deepThinking ? startThinkingSound() : undefined), [deepThinking])
   return (
     <div className={styles.message}>
       {refused ? null : (
@@ -89,7 +93,9 @@ export const AssistantMessage = memo(function AssistantMessage({
             <i />
             <i />
           </span>
-          <span className={styles.waitingText}>{t(compacting ? 'whiteCompacting' : 'whiteWaiting')}</span>
+          <span className={styles.waitingText}>
+            {t(compacting ? 'whiteCompacting' : 'whiteWaiting')}
+          </span>
         </div>
       ) : null}
       {notice?.presentation === 'response' ? (
@@ -104,6 +110,7 @@ export const AssistantMessage = memo(function AssistantMessage({
         <div className={styles.notice}>
           <IconWarningOutline16 />
           <span>
+            {retryable && <strong>{t('retryIntro')} </strong>}
             {notice.text}
             {notice.action === 'apiKey' ? (
               <>
@@ -155,16 +162,30 @@ export const AssistantMessage = memo(function AssistantMessage({
             {responseText && !refused ? (
               <ReadAloudButton messageId={message.id} text={responseText} />
             ) : null}
-            <IconButton
-              icon={<IconRefreshOutline16 />}
-              tooltip={t('regenerate')}
-              tooltipPlacement="bottom"
-              disabled={busy || refused}
-              onClick={() => {
-                stopReadAloud()
-                regenerateReply(sessionId, message.id)
-              }}
-            />
+            {retryable && !refused ? (
+              <Button
+                variant="outlined"
+                size="s"
+                disabled={busy}
+                onClick={() => {
+                  stopReadAloud()
+                  regenerateReply(sessionId, message.id)
+                }}
+              >
+                {t('retry')}
+              </Button>
+            ) : (
+              <IconButton
+                icon={<IconRefreshOutline16 />}
+                tooltip={t('regenerate')}
+                tooltipPlacement="bottom"
+                disabled={busy || refused}
+                onClick={() => {
+                  stopReadAloud()
+                  regenerateReply(sessionId, message.id)
+                }}
+              />
+            )}
           </div>
           {isLast && canContinueReply(message) ? (
             <Button

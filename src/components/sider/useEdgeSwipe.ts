@@ -38,7 +38,18 @@ export const useEdgeSwipe = (enabled: boolean) => {
 
     const progressAt = (x: number) => (startOpen ? 1 : 0) + (x - startX) / width
 
+    const cancelDrag = () => {
+      tracking = false
+      if (dragging) {
+        settleDrawer(startOpen ? 1 : 0)
+      }
+      dragging = false
+    }
+
     const onStart = (event: TouchEvent) => {
+      if (dragging) {
+        cancelDrag()
+      }
       if (event.touches.length !== 1) {
         tracking = false
         return
@@ -46,7 +57,9 @@ export const useEdgeSwipe = (enabled: boolean) => {
       // 在输入框里拖动光标、在弹窗上滑动，都不该开合侧栏
       if (
         event.target instanceof Element &&
-        event.target.closest('input, textarea, [contenteditable="true"], [role="dialog"], [data-motion="fade"]')
+        event.target.closest(
+          '.wm-switch, input, textarea, [contenteditable="true"], [role="dialog"], [data-motion="fade"]'
+        )
       ) {
         tracking = false
         return
@@ -79,7 +92,7 @@ export const useEdgeSwipe = (enabled: boolean) => {
         }
         // 展开时只认向左，收起时只认向右
         const towards = startOpen ? -dx : dx
-        if (towards < SLOP || Math.abs(dx) < Math.abs(dy)) {
+        if (towards < SLOP || Math.abs(dx) < Math.abs(dy) * 1.25) {
           return
         }
         dragging = true
@@ -108,11 +121,13 @@ export const useEdgeSwipe = (enabled: boolean) => {
       const last = samples.at(-1)
       const first = samples[0]
       const elapsed = last && first ? last.t - first.t : 0
-      const velocity = elapsed > 0 && last && first ? (last.x - first.x) / width / elapsed : 0
+      const velocity =
+        last && first && elapsed > 0 && event.timeStamp - last.t <= VELOCITY_WINDOW_MS
+          ? (last.x - first.x) / width / elapsed
+          : 0
       const x = event.changedTouches[0]?.clientX ?? last?.x ?? startX
       const progress = progressAt(x)
-      const open =
-        Math.abs(velocity) > FLING_VELOCITY ? velocity > 0 : progress > 0.5
+      const open = Math.abs(velocity) > FLING_VELOCITY ? velocity > 0 : progress > 0.5
       if (open !== startOpen) {
         haptic()
       }
@@ -127,12 +142,12 @@ export const useEdgeSwipe = (enabled: boolean) => {
     window.addEventListener('touchstart', onStart, { passive: true })
     window.addEventListener('touchmove', onMove, { passive: true })
     window.addEventListener('touchend', onEnd, { passive: true })
-    window.addEventListener('touchcancel', onEnd, { passive: true })
+    window.addEventListener('touchcancel', cancelDrag, { passive: true })
     return () => {
       window.removeEventListener('touchstart', onStart)
       window.removeEventListener('touchmove', onMove)
       window.removeEventListener('touchend', onEnd)
-      window.removeEventListener('touchcancel', onEnd)
+      window.removeEventListener('touchcancel', cancelDrag)
     }
   }, [enabled])
 }

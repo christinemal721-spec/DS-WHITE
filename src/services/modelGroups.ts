@@ -2,11 +2,9 @@ export type ModelEntry = { id: string; name: string; pro: boolean; recommended: 
 export type ModelGroup = { key: string; label: string; models: ModelEntry[] }
 
 /** 新版 DeepSeek-V4.1-Flash（1017 版本）标记为推荐 */
-export const isRecommendedModel = (modelId: string): boolean =>
-  modelId
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '')
-    .includes('deepseekv41flash')
+export const isRecommendedModel = (id: string, silicon = false): boolean =>
+  /(?:^|\/)deepseek[-_]v4\.1[-_]flash[-_]1017$/i.test(id) ||
+  (silicon && /^(?:pro\/)?(?:(?:deepseek-ai|deepseek)\/)?deepseek-v4\.1-flash$/i.test(id))
 
 /**
  * 硅基流动在模型 ID 里用系列名（如 DeepSeek-V4.1-Flash），但模型实际是带发布日期后缀的版本。
@@ -20,8 +18,7 @@ const MODEL_DISPLAY_ALIASES: Record<string, string> = {
   'deepseek-r1': 'DeepSeek-R1-0528',
 }
 
-const displayModelName = (name: string): string =>
-  MODEL_DISPLAY_ALIASES[name.toLowerCase()] ?? name
+const displayModelName = (name: string): string => MODEL_DISPLAY_ALIASES[name.toLowerCase()] ?? name
 
 /** 厂商内部 key → 展示名 */
 const GROUP_LABELS: Record<string, string> = {
@@ -118,7 +115,7 @@ const isToolModel = (vendor: string, name: string): boolean => {
 type ParsedModel = { vendor: string; name: string; pro: boolean }
 
 /** 解析模型 ID：去掉 Pro/ 这种档位前缀，再拆出厂商和模型名 */
-const parseModelId = (id: string): ParsedModel => {
+const parseModelId = (id: string, silicon: boolean): ParsedModel => {
   let rest = id
   let pro = false
   const firstSlash = rest.indexOf('/')
@@ -130,11 +127,11 @@ const parseModelId = (id: string): ParsedModel => {
   if (slash > 0) {
     return {
       vendor: rest.slice(0, slash),
-      name: displayModelName(rest.slice(slash + 1)),
+      name: silicon ? displayModelName(rest.slice(slash + 1)) : rest.slice(slash + 1),
       pro,
     }
   }
-  return { vendor: '', name: displayModelName(rest), pro }
+  return { vendor: '', name: silicon ? displayModelName(rest) : rest, pro }
 }
 
 const inferVendor = (name: string): string => {
@@ -150,9 +147,9 @@ const inferVendor = (name: string): string => {
   return ''
 }
 
-const infoFor = (id: string) => {
-  const parsed = parseModelId(id)
-  const recommended = isRecommendedModel(id)
+const infoFor = (id: string, silicon: boolean) => {
+  const parsed = parseModelId(id, silicon)
+  const recommended = isRecommendedModel(id, silicon)
   if (isToolModel(parsed.vendor, parsed.name)) {
     return {
       key: TOOLS_GROUP_KEY,
@@ -174,16 +171,16 @@ const infoFor = (id: string) => {
 }
 
 /** 模型名里 `提供商/模型` 的展示名；带 Pro/ 前缀时附上 Pro 标记 */
-export const modelDisplayName = (id: string): string => {
-  const parsed = parseModelId(id)
+export const modelDisplayName = (id: string, silicon = false): string => {
+  const parsed = parseModelId(id, silicon)
   return parsed.pro ? `${parsed.name} · Pro` : parsed.name
 }
 
 /** 把模型列表按真实厂商分组，并去掉 Pro/ 档位前缀；DeepSeek、Kimi、Qwen 排最前 */
-export const groupModels = (ids: readonly string[]): ModelGroup[] => {
+export const groupModels = (ids: readonly string[], silicon = false): ModelGroup[] => {
   const map = new Map<string, { label: string; models: ModelEntry[] }>()
   for (const id of ids) {
-    const info = infoFor(id)
+    const info = infoFor(id, silicon)
     const group = map.get(info.key) ?? { label: info.label, models: [] }
     group.models.push({
       id,

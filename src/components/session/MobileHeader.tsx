@@ -1,8 +1,4 @@
-import {
-  IconDataOutline16,
-  IconMenuOutline20,
-  IconNewChatOutline20,
-} from '../base/icons.js'
+import { IconDataOutline16, IconMenuOutline20, IconNewChatOutline20 } from '../base/icons.js'
 import { useTranslate } from '../../i18n/index.js'
 import { newChat } from '../../services/chat/store.js'
 import { IconButton } from '../base/IconButton.js'
@@ -11,17 +7,15 @@ import { useNoPageBounce } from '../../app/viewport.js'
 import styles from './MobileHeader.module.css'
 
 /** 移动端顶栏：左侧菜单打开侧边栏；会话页再显示标题与开启新对话 */
-export const MobileHeader = ({
-  title,
-  onContext,
-}: {
-  title?: string
-  onContext?: () => void
-}) => {
+export const MobileHeader = ({ title, onContext }: { title?: string; onContext?: () => void }) => {
   const t = useTranslate()
   const ref = useNoPageBounce<HTMLDivElement>(true)
   return (
-    <div ref={ref} className={styles.header}>
+    <div
+      ref={ref}
+      className={styles.header}
+      data-chat-header={title === undefined ? undefined : ''}
+    >
       <IconButton
         size="xl"
         tone="primary"
@@ -32,9 +26,11 @@ export const MobileHeader = ({
       {title === undefined ? null : (
         <>
           <div className={styles.title}>
-            <span className={styles.titleText}>{title}</span>
+            <span title={title} className={styles.titleText}>
+              {title}
+            </span>
           </div>
-          {onContext ? (
+          <div className="ocean-tools">{onContext ? (
             <IconButton
               size="xl"
               tone="primary"
@@ -50,7 +46,7 @@ export const MobileHeader = ({
             aria-label={t('newChat')}
             onClick={newChat}
           />
-        </>
+        </div></>
       )}
     </div>
   )

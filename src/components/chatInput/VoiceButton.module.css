@@ -171,3 +171,5 @@
     transform: rotate(360deg);
   }
 }
+
+.button svg[data-glyph]{width:20px;height:20px}

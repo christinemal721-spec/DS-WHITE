@@ -61,6 +61,7 @@ export const SessionItem = memo(function SessionItem({
   return (
     <div
       className={clsx(styles.item, active && styles.active)}
+      data-press-control
       onClick={() => {
         selectSession(session.id)
         closeMobileSider()

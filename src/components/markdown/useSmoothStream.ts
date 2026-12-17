@@ -1,56 +1,56 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
-/** 每隔这么久吐一小段。逐帧一个字地吐会让整条回答每秒重排 60 次，手机上明显卡 */
-const TICK_MS = 55
-/** 积压的字在这么多次内吐完：积压越多吐得越快，网络一顿也不会一下蹦出一大段 */
-const DRAIN_TICKS = 5
-/** 每次至少吐出的字数（约 70 字/秒） */
-const MIN_STEP = 4
-
-/** 不在代理对中间截断，避免 emoji 等字符短暂显示成乱码 */
-const safeEnd = (text: string, end: number) => {
-  const code = text.charCodeAt(end - 1)
-  return code >= 0xd800 && code <= 0xdbff ? end + 1 : end
-}
-
-/**
- * 流式输出时把一块块到达的文字按小段匀速吐出来。
- * 输出结束（active 为 false）立即显示全部内容，不拖尾。
- */
+// 一个按需运行的帧循环。普通段落小步更新，复杂块合批，避免两次定时器相互等待。
 export const useSmoothStream = (content: string, active: boolean) => {
-  const [shown, setShown] = useState(active ? 0 : content.length)
-  const shownRef = useRef(shown)
-  const targetRef = useRef(content)
-  /** 上一次的内容，用来发现内容被整体替换（重新生成、切换版本） */
-  const previousRef = useRef(content)
-  if (!content.startsWith(previousRef.current.slice(0, shownRef.current))) {
-    shownRef.current = 0
-  }
-  previousRef.current = content
-  targetRef.current = content
+  const [shown, setShown] = useState(active ? '' : content)
+  const last = useRef(0)
+  const pending = useRef(0)
+  const cost = useRef(0)
+  const compatible = active && content.startsWith(shown)
 
-  useEffect(() => {
-    if (!active) {
+  useLayoutEffect(() => {
+    if (pending.current) {
+      cost.current = Math.min(32, performance.now() - pending.current)
+      pending.current = 0
+    }
+  }, [shown])
+
+  useLayoutEffect(() => {
+    if (!active || !compatible) {
+      last.current = 0
+      cost.current = 0
+      setShown(content)
       return
     }
-    const tick = () => {
-      const target = targetRef.current
-      const from = Math.min(shownRef.current, target.length)
-      const backlog = target.length - from
-      if (backlog > 0) {
-        const step = Math.max(MIN_STEP, Math.ceil(backlog / DRAIN_TICKS))
-        const next = safeEnd(target, Math.min(target.length, from + step))
-        shownRef.current = next
-        setShown(next)
-      }
+    if (shown.length === content.length) {
+      return
     }
-    const timer = setInterval(tick, TICK_MS)
-    return () => clearInterval(timer)
-  }, [active])
+    const tail = content.slice(-500)
+    const complex = /(^|\n)\s*(?:~~~|```|\$\$|\|)|\|.+\|/.test(tail)
+    const interval = Math.max(complex ? 62 : 26, cost.current * 2)
+    let frame = 0
+    const tick = (now: number) => {
+      const elapsed = now - last.current
+      if (last.current && elapsed < interval) {
+        frame = requestAnimationFrame(tick)
+        return
+      }
+      const backlog = content.length - shown.length
+      // 以时间计算步长，慢帧和突发数据会自动追赶。
+      const dt = Math.min(68, Math.max(interval, elapsed))
+      const step = Math.max(1, Math.round(dt / 23), Math.ceil(backlog * dt / 145), backlog - 140)
+      let end = Math.min(content.length, shown.length + step)
+      const code = content.charCodeAt(end - 1)
+      if (code >= 0xd800 && code <= 0xdbff) {
+        end++
+      }
+      pending.current = performance.now()
+      last.current = now
+      setShown(content.slice(0, end))
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [active, content, shown, compatible])
 
-  if (!active) {
-    shownRef.current = content.length
-    return content
-  }
-  return content.slice(0, Math.min(shown, shownRef.current, content.length))
+  return active && compatible ? shown : content
 }

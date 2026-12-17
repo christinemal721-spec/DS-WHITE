@@ -67,7 +67,6 @@ export const HistorySearchPage = () => {
   const closing = useHistorySearch((state) => state.closing)
   const pageRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const headerRef = useRef<HTMLElement>(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<HistorySearchResult[]>([])
   const [searching, setSearching] = useState(false)
@@ -172,30 +171,6 @@ export const HistorySearchPage = () => {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open])
 
-  // 空的时候搜索框停在可见区域的视觉中心（键盘弹出后是键盘上方那块的中心）
-  useLayoutEffect(() => {
-    const page = pageRef.current
-    const header = headerRef.current
-    if (!page || !header || !open) {
-      return
-    }
-    const viewport = window.visualViewport
-    const place = () => {
-      const visible = viewport?.height ?? window.innerHeight
-      const rect = header.getBoundingClientRect()
-      const center = rect.top + rect.height / 2
-      page.style.setProperty('--dock-y', `${Math.max(0, visible * 0.42 - center)}px`)
-    }
-    place()
-    viewport?.addEventListener('resize', place)
-    window.addEventListener('resize', place)
-    return () => {
-      viewport?.removeEventListener('resize', place)
-      window.removeEventListener('resize', place)
-    }
-  }, [open])
-
-  // 从左边缘右滑返回：页面跟手，松手过三分之一或快速一甩就关闭，否则弹回
   useEdgeSwipeBack(
     pageRef,
     open,
@@ -207,7 +182,8 @@ export const HistorySearchPage = () => {
 
   return createPortal(
     <div
-      ref={pageRef}
+      ref={pageRef} data-ocean-search=""
+      data-instant={!open && closing === 'instant' ? '' : undefined}
       className={clsx(
         styles.page,
         open && styles.open,
@@ -220,11 +196,10 @@ export const HistorySearchPage = () => {
       aria-label={t('historySearchTitle')}
     >
       <div className={styles.inner}>
-        <header ref={headerRef} className={styles.header}>
+        <header className={styles.header}>
           <button
             type="button"
             className={styles.back}
-            data-ripple
             aria-label={t('historySearchBack')}
             onClick={() => closeHistorySearch()}
           >
@@ -238,7 +213,7 @@ export const HistorySearchPage = () => {
               />
             </svg>
           </button>
-          <div className={clsx(styles.dock, !q && styles.idle)}>
+          <div className="ocean-dock">
             <label className={styles.field}>
               <span className={styles.fieldIcon}>
                 <IconSearchOutline16 />
@@ -248,7 +223,7 @@ export const HistorySearchPage = () => {
                 className={styles.input}
                 type="search"
                 enterKeyHint="search"
-                placeholder={t('searchHistoryPlaceholder')}
+                placeholder={t('siderSearch')}
                 value={query}
                 tabIndex={open ? 0 : -1}
                 onChange={(event) => setQuery(event.target.value)}
@@ -272,9 +247,6 @@ export const HistorySearchPage = () => {
                 </button>
               ) : null}
             </label>
-            <div className={styles.hint} aria-hidden={Boolean(q)}>
-              {t('historySearchHintSub')}
-            </div>
           </div>
         </header>
 
@@ -334,7 +306,6 @@ export const HistorySearchPage = () => {
                 <button
                   type="button"
                   className={styles.more}
-                  data-ripple
                   onClick={() => setShown((value) => value + PAGE)}
                 >
                   {t('historySearchMore', { count: results.length - shown })}

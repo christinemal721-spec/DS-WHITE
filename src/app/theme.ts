@@ -23,7 +23,9 @@ export const useTheme = (): Theme => {
 }
 
 const syncPageBackground = () => {
-  const backgroundColor = getComputedStyle(document.body).backgroundColor
+  const dark = document.body.classList.contains('dark')
+  const backgroundColor = getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base').trim()
+    || (dark ? '#07111f' : '#f6f9fe')
   document.documentElement.style.backgroundColor = backgroundColor
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', backgroundColor)
 }
@@ -41,10 +43,7 @@ const applyTheme = (theme: Theme) => {
     body.removeAttribute('data-ds-dark-theme')
   }
   document.documentElement.style.colorScheme = theme
-  // 首次背景色同步在样式表加载完成后执行，适配 WebKit 的 defer 脚本执行顺序。
-  if (document.readyState === 'complete') {
-    syncPageBackground()
-  }
+  syncPageBackground()
   setTimeout(() => {
     body.classList.remove('change-theme')
   }, 0)
@@ -76,6 +75,13 @@ export const setupTheme = () => {
   if (document.readyState !== 'complete') {
     window.addEventListener('load', syncPageBackground, { once: true })
   }
+  const resume = () => {
+    if (document.hidden) return
+    syncTheme()
+    syncPageBackground()
+  }
+  window.addEventListener('pageshow', resume)
+  document.addEventListener('visibilitychange', resume)
   query.addEventListener('change', syncTheme)
   useSettings.subscribe(syncTheme)
 }

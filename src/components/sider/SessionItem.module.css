@@ -15,17 +15,6 @@
     background-color: var(--dsw-specific-sidebar-nav-item-active-accent);
     color: var(--dsw-alias-brand-primary-invert);
 
-    /* 当前会话前一颗发光的小点 */
-    &::before {
-      content: '';
-      flex-shrink: 0;
-      width: 6px;
-      height: 6px;
-      margin-right: 9px;
-      border-radius: 50%;
-      background: var(--white-accent);
-      box-shadow: 0 0 8px var(--white-accent);
-    }
   }
 
   @media (hover: hover) {
@@ -106,6 +95,10 @@
   .item {
     height: 44px;
     padding: 11px 6px 11px 12px;
+
+    &:not(.active):active {
+      background-color: var(--dsw-specific-sidebar-nav-item-hover);
+    }
     border-radius: 16px;
     font-size: 16px;
   }
@@ -121,3 +114,5 @@
     font-size: 16px;
   }
 }
+
+.item.active {background-color:var(--white-icon-glow);color:var(--dsw-alias-label-primary);font-weight:500}

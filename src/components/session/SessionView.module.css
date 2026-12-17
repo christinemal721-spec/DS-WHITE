@@ -19,7 +19,8 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  max-width: 480px;
+  min-width:0;
+  max-width: 540px;
   padding: 8px 12px;
 }
 
@@ -28,7 +29,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font: var(--dsw-font-s-strong-14);
+  font:600 18px/26px var(--dsw-font-family);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -37,6 +38,7 @@
 }
 
 .contextButton {
+  flex:none;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -156,3 +158,6 @@
   align-items: center;
   width: 100%;
 }
+
+@media(min-width:365px) and (max-width:767px){.inputContainer{max-width:calc(100% - 40px)}}
+.inputFoot .caveat{padding:9px 0 7px}

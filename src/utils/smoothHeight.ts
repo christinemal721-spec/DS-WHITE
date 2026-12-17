@@ -13,7 +13,7 @@ export const useSmoothHeight = (
   useLayoutEffect(() => {
     const container = containerRef.current
     const content = contentRef.current
-    if (!container || !content || typeof ResizeObserver === 'undefined') {
+    if (!duration || !container || !content || typeof ResizeObserver === 'undefined') {
       return
     }
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches

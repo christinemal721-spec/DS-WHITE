@@ -1,6 +1,8 @@
+import { useComposerEdit } from './useComposerEdit.js'
+import { IconCloseOutline16 } from '../base/icons.js'
 import { useSmoothHeight } from '../../utils/smoothHeight.js'
 import clsx from 'clsx'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   IconGlobeLanguageOutline14,
   IconPaperclipOutline16,
@@ -8,15 +10,7 @@ import {
   IconStopFill16,
   IconThinkOutline14,
 } from '../base/icons.js'
-import {
-  resolveApiProtocol,
-  setModel,
-  setSearch,
-  setThinking,
-  useSettings,
-} from '../../services/settings.js'
-import { useModels } from '../../services/models.js'
-import { groupModels, TOOLS_GROUP_KEY } from '../../services/modelGroups.js'
+import { resolveApiProtocol, setSearch, setThinking, useSettings } from '../../services/settings.js'
 import { supportsVision } from '../../services/modelCapabilities.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
@@ -32,7 +26,8 @@ import {
 } from '../../services/chat/drafts.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { IconButton } from '../base/IconButton.js'
-import { Select } from '../base/Select.js'
+import { ModelControl } from './ModelControl.js'
+import { rememberModel } from '../settings/modelLibrary.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
@@ -56,10 +51,13 @@ export const ChatInput = memo(function ChatInput({ sessionId }: { sessionId: str
 
 const Input = ({ sessionId }: { sessionId: string | null }) => {
   const t = useTranslate()
-  const draft = useDrafts((state) => state.drafts.get(sessionId) ?? EMPTY_DRAFT)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const { edit, finish, removeOriginal } = useComposerEdit(sessionId, textareaRef)
+  const draftKey = edit?.draftKey ?? sessionId
+  const draft = useDrafts((state) => state.drafts.get(draftKey) ?? EMPTY_DRAFT)
   const { text, attachments } = draft
-  const setText = (value: string) => setDraftText(sessionId, value)
-  const draftReady = useUploads((state) => prepareDraftMessage(draft, state.tasks) !== null)
+  const setText = (value: string) => setDraftText(draftKey, value)
+  const draftReady = useUploads((state) => prepareDraftMessage(draft, state.tasks, edit?.files.length) !== null)
   const streaming = useChatStore(
     (state) => sessionId !== null && Object.hasOwn(state.streaming, sessionId)
   )
@@ -76,31 +74,22 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const proModel = !openAi && model === 'deepseek-v4-pro'
   // 纯文本模型（如 DeepSeek-V3.2）不发送图片；DeepSeek 官方仍按 Pro 特殊处理
   const imagesSupported = openAi ? supportsVision(model) : !proModel
-  const modelIds = useModels((state) => state.ids)
-  const modelOptions = useMemo(() => {
-    const ids = model && !modelIds.includes(model) ? [model, ...modelIds] : modelIds
-    return groupModels(ids)
-      .filter((group) => group.key !== TOOLS_GROUP_KEY)
-      .flatMap((group) =>
-        group.models.map((entry) => ({
-          value: entry.id,
-          label: [
-            entry.name,
-            entry.recommended ? t('modelRecommended') : '',
-            entry.pro ? 'Pro' : '',
-          ]
-            .filter(Boolean)
-            .join(' · '),
-          group: group.label,
-        }))
-      )
-  }, [model, modelIds, t])
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [uploading, showUpload] = useState(false)
+  useEffect(() => {
+    const file = fileInputRef.current
+    const reset = () => showUpload(false)
+    file?.addEventListener('cancel', reset)
+    window.addEventListener('focus', reset)
+    return () => {
+      file?.removeEventListener('cancel', reset)
+      window.removeEventListener('focus', reset)
+    }
+  }, [])
   const textareaWrapperRef = useRef<HTMLDivElement>(null)
   const mirrorRef = useRef<HTMLDivElement>(null)
   // 打字换行、发送清空时输入框高度平滑变化
-  useSmoothHeight(textareaWrapperRef, mirrorRef)
+  useSmoothHeight(textareaWrapperRef, mirrorRef, isMobile ? 0 : 140)
   const togglesRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -118,7 +107,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     const observer = new ResizeObserver(updateLabels)
     observer.observe(toggles)
     return () => observer.disconnect()
-  }, [t])
+  }, [t, apiSource, model])
 
   const acceptFiles = (files: File[]) => {
     if (files.length === 0 || useChatStore.getState().importingHistory || !ensureApiKey()) {
@@ -135,7 +124,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (accepted.length === 0) {
       return
     }
-    const error = addDraftFiles(sessionId, accepted, useSettings.getState().apiKey ?? '')
+    const error = addDraftFiles(draftKey, accepted, useSettings.getState().apiKey ?? '', edit?.files.length)
     if (error) {
       showToast(error)
     }
@@ -143,25 +132,25 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const retryFile = useCallback(
     (id: string) => {
       if (!useChatStore.getState().importingHistory && ensureApiKey()) {
-        retryDraftAttachment(sessionId, id, useSettings.getState().apiKey ?? '')
+        retryDraftAttachment(draftKey, id, useSettings.getState().apiKey ?? '')
       }
     },
-    [sessionId]
+    [draftKey]
   )
   const removeFile = useCallback(
     (id: string) => {
       if (!useChatStore.getState().importingHistory) {
-        removeDraftAttachment(sessionId, id)
+        removeDraftAttachment(draftKey, id)
       }
     },
-    [sessionId]
+    [draftKey]
   )
   const dragging = useFileDrop(acceptFiles)
 
   /** 转写结果插入到光标处，并把光标移到插入内容之后 */
   const voice = useVoiceInput((transcript) => {
     const textarea = textareaRef.current
-    const current = getDraft(sessionId).text
+    const current = getDraft(draftKey).text
     const start = textarea?.selectionStart ?? current.length
     const end = textarea?.selectionEnd ?? current.length
     setText(current.slice(0, start) + transcript + current.slice(end))
@@ -193,31 +182,36 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (
       useChatStore.getState().importingHistory ||
       voice.status !== 'idle' ||
-      !prepareDraftMessage(getDraft(sessionId), useUploads.getState().tasks)
+      !prepareDraftMessage(getDraft(draftKey), useUploads.getState().tasks, edit?.files.length)
     ) {
       return
     }
-    if (!imagesSupported && getDraft(sessionId).attachments.some((item) => item.isImage)) {
+    if (!imagesSupported && (edit?.files.some(file => file.isImage) || getDraft(draftKey).attachments.some((item) => item.isImage))) {
       showToast(t(proModel ? 'proNoImageTip' : 'modelNoImageTip'))
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
-    if (!ensureApiKey() || !sendMessage(sessionId)) {
+    if (!ensureApiKey() || !sendMessage(sessionId, edit)) {
       return
     }
+    if (edit) finish()
     haptic()
+    if (apiSource !== 'deepseek') {
+      rememberModel(model)
+    }
     playSendSound()
     stopReadAloud()
     if (isMobile) {
       textareaRef.current?.blur()
     } else {
-      textareaRef.current?.focus()
+      textareaRef.current?.focus({ preventScroll: true })
     }
   }
 
   return (
     <div
       className={clsx(styles.wrapper, sessionId === null ? styles.home : styles.session)}
+      data-white-composer=""
       onPointerDown={notifyComposerEngaged}
       onFocusCapture={notifyComposerEngaged}
       onClick={(event) => {
@@ -226,7 +220,22 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         }
       }}
     >
-      <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} />
+      {edit && (
+        <div className="ocean-edit" role="status">
+          <span>{t('editMessage')}</span>
+          <button type="button" aria-label={t('cancel')} onClick={() => { cancelVoice(); finish() }}>
+            <IconCloseOutline16 />
+          </button>
+        </div>
+      )}
+      <DraftAttachments
+        items={edit ? [...edit.files.map(file => ({id:file.id, retained:true as const, file})), ...attachments] : attachments}
+        onRetry={retryFile}
+        onRemove={id => {
+          if (edit?.files.some(file => file.id === id)) removeOriginal(id)
+          else removeFile(id)
+        }}
+      />
       <div ref={textareaWrapperRef} className={styles.textareaWrapper}>
         <textarea
           ref={textareaRef}
@@ -247,6 +256,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) {
+              return
+            }
+            if (edit && event.key === 'Escape') {
+              event.preventDefault()
+              cancelVoice()
+              finish()
               return
             }
             if (event.key !== 'Enter') {
@@ -275,52 +290,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       <div className={styles.functionRow}>
         {/* 模型切换 / 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
         <div ref={togglesRef} className={styles.toggles}>
-          {apiSource === 'deepseek' ? (
-            <Tooltip content={t('modelSwitch')}>
-              <div className={styles.modelSwitch} role="group" aria-label={t('modelSwitch')}>
-                <button
-                  type="button"
-                  className={clsx(styles.modelOption, model === 'deepseek-v4-pro' && styles.selected)}
-                  aria-pressed={model === 'deepseek-v4-pro'}
-                  onClick={() => {
-                    setModel('deepseek-v4-pro')
-                    if (search) {
-                      showToast(t('proNoSearchTip'))
-                    }
-                  }}
-                >
-                  Pro
-                </button>
-                <button
-                  type="button"
-                  className={clsx(styles.modelOption, model === 'deepseek-flash' && styles.selected)}
-                  aria-pressed={model === 'deepseek-flash'}
-                  onClick={() => setModel('deepseek-flash')}
-                >
-                  Flash
-                </button>
-              </div>
-            </Tooltip>
-          ) : (
-            <Select
-              ariaLabel={t('modelSwitch')}
-              className={styles.modelSelect}
-              value={model}
-              options={modelOptions}
-              placeholder={t('settingsModelPlaceholder')}
-              onChange={(next) => {
-                setModel(next)
-                if (!openAi && next === 'deepseek-v4-pro' && search) {
-                  showToast(t('proNoSearchTip'))
-                }
-              }}
-              onOpen={() => void useModels.getState().load()}
-            />
-          )}
+          <ModelControl />
           <Tooltip content={canThink ? t('deactivatedThinkTooltip') : t('openAiNoThinkTooltip')}>
             <button
               type="button"
               className={clsx(styles.toggle, thinking && canThink && styles.selected)}
+              data-thinking-toggle
               aria-label={t('thinkingSwitch')}
               aria-pressed={thinking && canThink}
               disabled={!canThink}
@@ -365,10 +340,17 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           <IconButton
             size="m"
             tone="primary"
+            className="wm-upload"
+            data-open={uploading}
             icon={<IconPaperclipOutline16 />}
             tooltip={t('uploadFile')}
             disabled={importingHistory}
-            onClick={() => ensureApiKey() && fileInputRef.current?.click()}
+            onClick={() => {
+              if (ensureApiKey()) {
+                showUpload(true)
+                fileInputRef.current?.click()
+              }
+            }}
           />
           <input
             ref={fileInputRef}
@@ -377,6 +359,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             hidden
             accept={ACCEPT}
             onChange={(event) => {
+              showUpload(false)
               acceptFiles(Array.from(event.target.files ?? []))
               event.target.value = ''
             }}
@@ -385,7 +368,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             <button
               type="button"
               className={styles.sendButton}
-              data-ripple
+              data-send-control
               aria-label={t('chatInputStopButtonTooltip')}
               onClick={() => {
                 stopReadAloud()
@@ -398,7 +381,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             <button
               type="button"
               className={clsx(styles.sendButton, !canSend && styles.disabled)}
-              data-ripple
+              data-send-control
               data-sound="own"
               aria-label={t('send')}
               aria-disabled={!canSend}

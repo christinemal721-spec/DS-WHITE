@@ -1,5 +1,6 @@
+import { useEdgeSwipeBack } from '../historySearch/useEdgeSwipeBack.js'
 import clsx from 'clsx'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useExitGhost } from '../../utils/exitGhost.js'
 import { haptic } from '../../utils/haptic.js'
 import { createPortal } from 'react-dom'
@@ -12,7 +13,8 @@ import styles from './Modal.module.css'
 const openModals: object[] = []
 
 /** 拖动时不接管的控件：滑块、输入框里拖动有自己的含义 */
-const NO_DRAG = 'input[type="range"], textarea, input[type="text"], input[type="number"], select, [data-no-sheet-drag]'
+const NO_DRAG =
+  'input[type="range"], textarea, input[type="text"], input[type="number"], select, [data-no-sheet-drag]'
 
 /** 从 target 往上到 root（不含）之间，有没有已经往下滚过的滚动容器 */
 const scrolledAbove = (target: Element, root: Element) => {
@@ -151,7 +153,10 @@ export const Modal = ({
   closable = false,
   className,
   mainClassName,
+  onExpand,
+  style,
   motion = 'pop',
+  edgeDisabled = false,
   onClose,
 }: {
   title: ReactNode
@@ -162,16 +167,27 @@ export const Modal = ({
   className?: string
   /** 内容区的 class */
   mainClassName?: string
+  onExpand?: () => void
+  style?: CSSProperties
   /** pop：居中浮现；sheet：桌面浮现、手机从底部升起 */
-  motion?: 'pop' | 'sheet'
+  motion?: 'pop' | 'sheet' | 'ocean'
+  edgeDisabled?: boolean
   onClose: () => void
 }) => {
   const t = useTranslate()
   const titleId = useId()
+  const expandStart = useRef<number>()
   const onCloseRef = useRef(onClose)
   const overlayRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const ocean = motion === 'ocean'
   useExitGhost(overlayRef)
+  useEdgeSwipeBack(overlayRef, ocean && !edgeDisabled, () => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }, () => {
+    overlayRef.current?.setAttribute('data-no-exit', '')
+    onCloseRef.current()
+  })
   useSheetDrag(motion === 'sheet', overlayRef, contentRef, onCloseRef)
   onCloseRef.current = onClose
   useEffect(() => {
@@ -193,19 +209,47 @@ export const Modal = ({
     <div
       ref={overlayRef}
       className={styles.overlay}
-      data-motion="fade"
+      data-motion={ocean ? undefined : 'fade'}
+      data-ocean-settings={ocean ? '' : undefined}
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
         ref={contentRef}
+        style={style}
+        onTouchStart={
+          onExpand
+            ? (event) => {
+                expandStart.current =
+                  event.touches.length === 1 &&
+                  (event.target as Element).closest('[data-sheet-head]')
+                    ? event.touches[0].clientY
+                    : undefined
+              }
+            : undefined
+        }
+        onTouchEnd={
+          onExpand
+            ? (event) => {
+                if (
+                  expandStart.current !== undefined &&
+                  expandStart.current - event.changedTouches[0].clientY > 28
+                ) {
+                  onExpand()
+                }
+                expandStart.current = undefined
+              }
+            : undefined
+        }
         className={clsx(styles.content, className)}
         data-motion={motion}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        {motion === 'sheet' ? <div className={styles.grabber} aria-hidden="true" /> : null}
-        <div className={styles.header}>
+        {motion === 'sheet' ? (
+          <div data-sheet-head="" className={styles.grabber} aria-hidden="true" />
+        ) : null}
+        <div data-sheet-head="" className={styles.header}>
           <div id={titleId} className={styles.title}>
             {title}
           </div>
@@ -213,8 +257,12 @@ export const Modal = ({
             <IconButton
               className={styles.close}
               tone="primary"
-              icon={<IconCloseOutline16 />}
-              aria-label={t('close')}
+              icon={ocean ? (
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M11 3.5 5.5 9l5.5 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : <IconCloseOutline16 />}
+              aria-label={t(ocean ? 'historySearchBack' : 'close')}
               onClick={onClose}
             />
           ) : null}

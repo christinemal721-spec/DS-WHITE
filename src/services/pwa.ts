@@ -1,5 +1,6 @@
 import { useDrafts } from './chat/drafts.js'
-import { useChatStore } from './chat/store.js'
+import { checkStorage } from './storageHealth.js'
+import { hasPendingWrites, useChatStore } from './chat/store.js'
 
 /**
  * PWA 壳：注册 Service Worker、申请持久存储，并处理「网站更新了，页面还是旧的」。
@@ -26,6 +27,7 @@ export const isStaleChunkError = (error: unknown) =>
 
 /** 没在生成回答、所有输入框都是空的：刷新不会打断任何东西 */
 const isIdle = () =>
+  !hasPendingWrites() &&
   Object.keys(useChatStore.getState().streaming).length === 0 &&
   [...useDrafts.getState().drafts.values()].every(
     (draft) => !draft.text.trim() && draft.attachments.length === 0
@@ -126,7 +128,5 @@ export const setupPwa = () => {
     reloadForStaleChunk(event.reason)
   })
 
-  if (navigator.storage && typeof navigator.storage.persist === 'function') {
-    void navigator.storage.persist().catch(() => {})
-  }
+  void checkStorage(true)
 }

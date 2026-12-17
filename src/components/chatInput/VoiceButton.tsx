@@ -47,7 +47,6 @@ export const VoiceButton = ({
             disabled && styles.disabled
           )}
           aria-label={label}
-          data-ripple
           aria-pressed={recording}
           aria-disabled={disabled}
           onClick={() => {

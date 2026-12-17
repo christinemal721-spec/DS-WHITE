@@ -32,7 +32,7 @@ add.call(window,'touchend',function(e){
   if(dragging&&e.changedTouches[0])fire('mouseup',e.changedTouches[0]);
   start=null;dragging=false;
 },{capture:true,passive:true});
-})();<\/script>`
+})();</script>`
 
 /** 把脚本放进 <head> 最前面（没有就放 <html> 或 DOCTYPE 后面），保证比页面自己的脚本先跑，也不把页面挤进怪异模式 */
 export const withTouchShim = (html: string): string => {

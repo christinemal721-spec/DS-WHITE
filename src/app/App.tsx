@@ -81,7 +81,7 @@ export const App = () => {
 
   return (
     <>
-      <div ref={frameRef} className={styles.frame}>
+      <div ref={frameRef} data-ocean-frame="" className={styles.frame}>
         {isMobile ? <MobileSider /> : siderCollapsed ? null : <Sider />}
         <main className={styles.main} data-drawer-main={isMobile ? '' : undefined}>
           {saveError ? (

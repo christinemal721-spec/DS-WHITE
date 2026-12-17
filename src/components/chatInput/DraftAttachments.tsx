@@ -10,6 +10,7 @@ import { useFileView } from '../files/useFileView.js'
 import { ImageViewer } from '../messages/ImageViewer.js'
 import styles from './ChatInput.module.css'
 
+type PreviewItem = DraftAttachment | { id: string; retained: true; file: {name: string; size: number} }
 const UPLOADING: UploadTask = { status: 'uploading' }
 
 /** 列表只随草稿附件变化更新；每张卡片独立订阅自己的上传状态。 */
@@ -18,7 +19,7 @@ export const DraftAttachments = memo(function DraftAttachments({
   onRetry,
   onRemove,
 }: {
-  items: DraftAttachment[]
+  items: PreviewItem[]
   onRetry: (id: string) => void
   onRemove: (id: string) => void
 }) {
@@ -45,14 +46,14 @@ const AttachmentItem = ({
   onRetry,
   onRemove,
 }: {
-  item: DraftAttachment
+  item: PreviewItem
   onRetry: () => void
   onRemove: () => void
 }) => {
   const t = useTranslate()
-  const { image, url, link } = useFileView(item.file, item.file.name)
+  const { image, url, link } = useFileView('retained' in item ? item.id : item.file, item.file.name)
   const task = useUploads((state) => state.tasks[item.id] ?? UPLOADING)
-  const status = task.status
+  const status = 'retained' in item ? 'done' : task.status
   const error = task.status === 'error' ? t(task.error.key, task.error.params) : undefined
   // 过大、格式不支持等重试无效的失败只提示原因，需删除后再发送
   const retry = task.status === 'error' && task.retryable ? onRetry : undefined

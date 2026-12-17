@@ -79,6 +79,8 @@ export const useMobileViewport = (enabled: boolean) => {
     const viewport = window.visualViewport
     const inputSelector = 'textarea, input:not([type="file"])'
     let animationFrame = 0
+    let width = window.innerWidth
+    let restingHeight = window.innerHeight
     // 记住上次写入的值：视口没变就不写样式，避免滚动时反复触发整页布局。
     let lastHeight = ''
     let lastTop = ''
@@ -94,11 +96,18 @@ export const useMobileViewport = (enabled: boolean) => {
     }
     const update = () => {
       const inputFocused = Boolean(document.activeElement?.matches(inputSelector))
-      frame.toggleAttribute('data-keyboard', inputFocused)
       // 双指缩放由浏览器处理，保持当前布局尺寸。
       if (viewport && viewport.scale !== 1) {
         return
       }
+      // Some Android browsers resize both viewports. Focus can survive keyboard dismissal.
+      if (width !== window.innerWidth || !inputFocused) {
+        width = window.innerWidth
+        restingHeight = window.innerHeight
+      }
+      const covered = Math.max(restingHeight, window.innerHeight) - (viewport?.height ?? window.innerHeight)
+      const keyboard = inputFocused && covered > (frame.hasAttribute('data-keyboard') ? 80 : 110)
+      frame.toggleAttribute('data-keyboard', keyboard)
       const height = `${viewport?.height ?? window.innerHeight}px`
       // 输入框里选字时 iOS 会反复调整视觉视口；同高度下只忽略选区引起的定位抖动，
       // 键盘弹出/收起造成的高度变化仍然必须跟上，否则整页会卡在旧高度。
@@ -106,7 +115,7 @@ export const useMobileViewport = (enabled: boolean) => {
         return
       }
       // 失焦后直接恢复 CSS 的全高布局，不等 Safari 收键盘后的 resize。
-      if (!inputFocused) {
+      if (!keyboard) {
         reset()
         return
       }
@@ -121,24 +130,24 @@ export const useMobileViewport = (enabled: boolean) => {
       }
     }
     const scheduleFrame = () => {
-      cancelAnimationFrame(animationFrame)
-      animationFrame = requestAnimationFrame(update)
-    }
-    const schedule = () => {
-      // 先同步跟上键盘动画，下一帧再校准 Safari 延迟更新的视口读数。
-      update()
-      scheduleFrame()
+      if (animationFrame) {
+        return
+      }
+      animationFrame = requestAnimationFrame(() => {
+        animationFrame = 0
+        update()
+      })
     }
     const onFocusIn = () => {
       if (document.activeElement?.matches(inputSelector)) {
-        schedule()
+        scheduleFrame()
       }
     }
 
     update()
-    viewport?.addEventListener('resize', schedule)
-    viewport?.addEventListener('scroll', schedule)
-    window.addEventListener('resize', schedule)
+    viewport?.addEventListener('resize', scheduleFrame)
+    viewport?.addEventListener('scroll', scheduleFrame)
+    window.addEventListener('resize', scheduleFrame)
     document.addEventListener('focusin', onFocusIn)
     // 等点击和焦点切换完成，避免按钮移动、或切换输入框时短暂恢复全高。
     document.addEventListener('focusout', scheduleFrame)
@@ -146,9 +155,9 @@ export const useMobileViewport = (enabled: boolean) => {
     const offSelection = onTextSelectionChange(scheduleFrame)
     return () => {
       cancelAnimationFrame(animationFrame)
-      viewport?.removeEventListener('resize', schedule)
-      viewport?.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
+      viewport?.removeEventListener('resize', scheduleFrame)
+      viewport?.removeEventListener('scroll', scheduleFrame)
+      window.removeEventListener('resize', scheduleFrame)
       document.removeEventListener('focusin', onFocusIn)
       document.removeEventListener('focusout', scheduleFrame)
       offSelection()

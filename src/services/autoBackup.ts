@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { exportHistory } from './chat/backup.js'
 import * as db from './chat/db.js'
 import { onReplyDone } from './chat/store.js'
+import { backupsPaused } from './storageHealth.js'
 import { markExported } from './backupReminder.js'
 import { useSettings } from './settings.js'
 
@@ -52,7 +53,10 @@ type WritableHandle = {
   name: string
   queryPermission?: (options: { mode: 'readwrite' }) => Promise<PermissionState>
   requestPermission?: (options: { mode: 'readwrite' }) => Promise<PermissionState>
-  createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }>
+  createWritable: () => Promise<{
+    write: (data: Blob) => Promise<void>
+    close: () => Promise<void>
+  }>
 }
 
 type PickerWindow = Window & {
@@ -148,12 +152,15 @@ const markSaved = () => {
 
 /** 生成备份并覆盖 App 内的上一版；有可写的目标文件就直接覆盖写入，否则提示存到文件。 */
 export const runAutoBackup = async (): Promise<void> => {
-  if (useAutoBackup.getState().running) {
+  if (backupsPaused() || useAutoBackup.getState().running) {
     return
   }
   useAutoBackup.setState({ running: true, error: null })
   try {
     const { blob } = await exportHistory()
+    if (backupsPaused()) {
+      return
+    }
     const createdAt = Date.now()
     await db.saveBackup({ id: BACKUP_ID, name: BACKUP_FILE_NAME, blob, createdAt })
     latestFile = new File([blob], BACKUP_FILE_NAME, { type: 'application/zip' })
@@ -163,6 +170,9 @@ export const runAutoBackup = async (): Promise<void> => {
     if (handle) {
       const permission = (await handle.queryPermission?.({ mode: 'readwrite' })) ?? 'granted'
       if (permission === 'granted') {
+        if (backupsPaused()) {
+          return
+        }
         await writeTo(handle, blob)
         markSaved()
         useAutoBackup.setState({ prompt: null })
@@ -182,7 +192,11 @@ export const runAutoBackup = async (): Promise<void> => {
   }
 }
 
-type Notice = { key: 'backupWritten' | 'backupFailed'; params: Record<string, string>; type?: 'error' }
+type Notice = {
+  key: 'backupWritten' | 'backupFailed'
+  params: Record<string, string>
+  type?: 'error'
+}
 let notify: (notice: Notice) => void = () => {}
 
 /**

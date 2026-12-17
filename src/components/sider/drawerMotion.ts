@@ -9,7 +9,7 @@
 /** 主界面跟随抽屉向右退让的距离，形成层次感 */
 const MAIN_SHIFT = 56
 /** 主界面在抽屉完全展开时缩小的比例 */
-const MAIN_SCALE = 0.04
+const MAIN_SCALE = 0.025
 /** 收尾曲线：起步快、收得柔，接近 iOS 原生抽屉的手感 */
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
@@ -31,7 +31,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 const setTransition = (elements: (HTMLElement | null)[], duration: number) => {
   const value =
     duration > 0
-      ? `transform ${duration}ms ${EASE}, opacity ${duration}ms ${EASE}, border-radius ${duration}ms ${EASE}`
+      ? `transform ${duration}ms ${EASE}, opacity ${duration}ms ${EASE}`
       : 'none'
   for (const element of elements) {
     if (element) {
@@ -59,7 +59,7 @@ const paint = (value: number) => {
   if (main) {
     if (value > 0) {
       main.style.transform = `translate3d(${value * MAIN_SHIFT}px, 0, 0) scale(${1 - value * MAIN_SCALE})`
-      main.style.borderRadius = `${value * 18}px`
+      main.style.borderRadius = '14px'
       main.style.overflow = 'hidden'
     } else {
       // 收起后彻底清掉，避免 transform 影响内部 fixed / sticky 元素
@@ -71,6 +71,15 @@ const paint = (value: number) => {
 }
 
 export const registerDrawer = (next: Dom | null) => {
+  if (!next && dom) {
+    clearTimeout(hideTimer)
+    dragging = false
+    progress = 0
+    const main = dom.drawer.parentElement?.querySelector('main')
+    for (const prop of ['transform', 'transition', 'border-radius', 'overflow']) {
+      main?.style.removeProperty(prop)
+    }
+  }
   dom = next
   if (dom) {
     setTransition([dom.drawer, dom.mask, getMain()], 0)
@@ -83,14 +92,19 @@ export const getDrawerWidth = () => dom?.drawer.offsetWidth || 300
 
 /** 拖动中：跟手，无过渡 */
 export const dragDrawer = (value: number) => {
-  clearTimeout(hideTimer)
+  const starting = !dragging
+  if (starting) {
+    clearTimeout(hideTimer)
+  }
   dragging = true
   progress = Math.max(0, Math.min(1, value))
   if (!dom) {
     return
   }
-  show(true)
-  setTransition([dom.drawer, dom.mask, getMain()], 0)
+  if (starting) {
+    show(true)
+    setTransition([dom.drawer, dom.mask, getMain()], 0)
+  }
   paint(progress)
 }
 
@@ -111,7 +125,7 @@ export const settleDrawer = (target: 0 | 1, velocity = 0) => {
     return
   }
   const distance = Math.abs(target - from)
-  let duration = reducedMotion() ? 120 : 380 * Math.max(0.45, distance)
+  let duration = reducedMotion() ? 0 : 300 * Math.max(0.45, distance)
   if (Math.abs(velocity) > 0.001) {
     duration = Math.min(duration, Math.max(180, (distance / Math.abs(velocity)) * 2.2))
   }
