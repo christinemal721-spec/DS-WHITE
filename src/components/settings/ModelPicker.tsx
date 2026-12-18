@@ -278,7 +278,10 @@ export const ModelPicker = ({ onClose, anchor }: { onClose: () => void; anchor?:
         <span className="wm-title">
           {t('modelPickerTitle')}
           <small title={source}>
-            {silicon ? t('settingsApiSourceSiliconflow') : source.replace(/^https?:\/\//, '')}
+            {silicon ? t('settingsApiSourceSiliconflow')
+              : sourceType === 'bailian' ? t('settingsApiSourceBailian')
+              : sourceType === 'openrouter' ? t('settingsApiSourceOpenRouter')
+              : source.replace(/^https?:\/\//, '')}
           </small>
           {mobile && quick && !expanded && (
             <button type="button" aria-label={t('expandModels')} onClick={() => expand(true)}>

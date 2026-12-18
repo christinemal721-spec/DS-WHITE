@@ -90,9 +90,10 @@ const anthropicHeaders = (apiKey: string, beta: boolean): Record<string, string>
   ...(beta ? { 'anthropic-beta': FILES_BETA } : {}),
 })
 
-/** 用 GET /models 校验 API Key（不产生费用） */
+/** OpenRouter 的模型列表可匿名访问，改用专用的密钥校验接口 */
 export const verifyApiKey = async (apiKey: string, signal?: AbortSignal): Promise<void> => {
-  await request(`${resolveApiBase()}/models`, {
+  const path = useSettings.getState().apiSource === 'openrouter' ? 'key' : 'models'
+  await request(`${resolveApiBase()}/${path}`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${apiKey}` },
     signal,

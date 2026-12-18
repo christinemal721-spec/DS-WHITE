@@ -264,6 +264,8 @@ export const en = {
   settingsApiSource: 'API source',
   settingsApiSourceDeepseek: 'DeepSeek API (official)',
   settingsApiSourceSiliconflow: 'SiliconFlow',
+  settingsApiSourceBailian: 'Alibaba Cloud Model Studio (Beijing)',
+  settingsApiSourceOpenRouter: 'OpenRouter',
   settingsApiSourceCustom: 'Other (enter a URL)',
   settingsApiSourceSwitchTitle: 'Switch API source',
   settingsApiSourceSwitchDescription:

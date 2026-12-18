@@ -11,12 +11,16 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 export type FontSize = 'xsmall' | 'small' | 'standard' | 'large' | 'xlarge'
 
 export type ApiProtocol = 'deepseek' | 'openai'
-export type ApiSource = 'deepseek' | 'siliconflow' | 'custom'
+export type ApiSource = 'deepseek' | 'siliconflow' | 'bailian' | 'openrouter' | 'custom'
 
 const FONT_SIZES: FontSize[] = ['xsmall', 'small', 'standard', 'large', 'xlarge']
 
 const DEEPSEEK_API_BASE = __API_ORIGIN__
-const SILICONFLOW_API_BASE = 'https://api.siliconflow.cn/v1'
+const PROVIDER_BASES = {
+  siliconflow: 'https://api.siliconflow.cn/v1',
+  bailian: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  openrouter: 'https://openrouter.ai/api/v1',
+} as const
 const DEFAULT_MODEL = 'deepseek-flash'
 
 export const defaultApiBase = () => DEEPSEEK_API_BASE
@@ -151,14 +155,14 @@ const initialApiBaseUrl = (): string => read(KEYS.apiBaseUrl) ?? ''
 
 const initialApiSource = (): ApiSource => {
   const saved = read(KEYS.apiSource)
-  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'custom') {
+  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'bailian' || saved === 'openrouter' || saved === 'custom') {
     return saved
   }
   const base = normalizedBase(read(KEYS.apiBaseUrl) ?? '')
   if (!base || base === normalizedBase(DEEPSEEK_API_BASE)) {
     return 'deepseek'
   }
-  if (base === normalizedBase(SILICONFLOW_API_BASE)) {
+  if (base === PROVIDER_BASES.siliconflow) {
     return 'siliconflow'
   }
   return 'custom'
@@ -198,28 +202,22 @@ export const presetApiBase = (source: ApiSource): string => {
   if (source === 'deepseek') {
     return DEEPSEEK_API_BASE
   }
-  if (source === 'siliconflow') {
-    return SILICONFLOW_API_BASE
-  }
-  return ''
+  return source === 'custom' ? '' : PROVIDER_BASES[source]
 }
 
 /** 当前生效的 API 地址（补全协议头、去掉末尾斜杠） */
 export const resolveApiBase = (
   state: Pick<Settings, 'apiSource' | 'apiBaseUrl'> = useSettings.getState()
 ): string => {
-  if (state.apiSource === 'deepseek') {
-    return normalizedBase(DEEPSEEK_API_BASE)
-  }
-  if (state.apiSource === 'siliconflow') {
-    return normalizedBase(SILICONFLOW_API_BASE)
+  if (state.apiSource !== 'custom') {
+    return normalizedBase(presetApiBase(state.apiSource))
   }
   return normalizedBase(state.apiBaseUrl) || normalizedBase(DEEPSEEK_API_BASE)
 }
 
 /**
  * DeepSeek 官方来源走它专属的 Anthropic 兼容扩展接口；
- * 硅基流动和其他自定义地址统一按 OpenAI 兼容的 /chat/completions 调用。
+ * 第三方预设和自定义地址统一按 OpenAI 兼容的 /chat/completions 调用。
  */
 export const resolveApiProtocol = (
   state: Pick<Settings, 'apiSource' | 'apiBaseUrl'> = useSettings.getState()
@@ -227,7 +225,7 @@ export const resolveApiProtocol = (
   if (state.apiSource === 'deepseek') {
     return 'deepseek'
   }
-  if (state.apiSource === 'siliconflow') {
+  if (state.apiSource !== 'custom') {
     return 'openai'
   }
   try {

@@ -32,14 +32,14 @@ export const ApiEndpointField = ({
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pendingSource, setPendingSource] = useState<ApiSource | null>(null)
 
-  const sourceLabel = (value: ApiSource) =>
-    t(
-      value === 'deepseek'
-        ? 'settingsApiSourceDeepseek'
-        : value === 'siliconflow'
-          ? 'settingsApiSourceSiliconflow'
-          : 'settingsApiSourceCustom'
-    )
+  const options = [
+    { value: 'deepseek', label: t('settingsApiSourceDeepseek') },
+    { value: 'siliconflow', label: t('settingsApiSourceSiliconflow') },
+    { value: 'bailian', label: t('settingsApiSourceBailian') },
+    { value: 'openrouter', label: t('settingsApiSourceOpenRouter') },
+    { value: 'custom', label: t('settingsApiSourceCustom') },
+  ] satisfies { value: ApiSource; label: string }[]
+  const sourceLabel = (value: ApiSource) => options.find((o) => o.value === value)!.label
 
   const confirmSourceSwitch = () => {
     if (!pendingSource) {
@@ -96,11 +96,7 @@ export const ApiEndpointField = ({
           <Select
             ariaLabel={t('settingsApiSource')}
             value={source}
-            options={[
-              { value: 'deepseek', label: t('settingsApiSourceDeepseek') },
-              { value: 'siliconflow', label: t('settingsApiSourceSiliconflow') },
-              { value: 'custom', label: t('settingsApiSourceCustom') },
-            ]}
+            options={options}
             onChange={(value) => {
               const next = value as ApiSource
               if (next !== source) {
@@ -166,7 +162,7 @@ export const ApiEndpointField = ({
         </div>
       </div>
       {keyField}
-      {source === 'siliconflow' ? (
+      {source !== 'deepseek' && source !== 'custom' ? (
         <div className={styles.cell}>
           <div className={styles.apiKey}>{modelField}</div>
         </div>
