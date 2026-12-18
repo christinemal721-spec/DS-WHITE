@@ -5,6 +5,7 @@ import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
+import { indexedInvalidFileIds } from '../api/indexedFileError.js'
 import {
   cancelUpload,
   checkImageFileIds,
@@ -1511,6 +1512,66 @@ const reuploadInvalidatedFiles = (sessionId: string, request: Request, error: un
   return true
 }
 
+/** 定位到请求中的一条消息时，只补传其附件，成功后才替换旧引用。 */
+const repairIndexedFiles = async (
+  sessionId: string,
+  targets: ReadonlySet<string>,
+  signal: AbortSignal
+): Promise<boolean> => {
+  const session = getSession(sessionId)
+  const settings = useSettings.getState()
+  if (!session || !settings.apiKey || targets.size === 0 || settings.apiSource !== 'deepseek') {
+    return false
+  }
+  const epoch = historyEpoch
+  const isCurrent = () => {
+    const current = useSettings.getState()
+    return (
+      !signal.aborted &&
+      epoch === historyEpoch &&
+      current.apiSource === 'deepseek' &&
+      current.apiKey === settings.apiKey
+    )
+  }
+  const files = new Map<string, FileAttachment>()
+  for (const message of session.messages) {
+    if (message.role === 'user') {
+      for (const file of message.files) {
+        if (file.serverId && !file.unsupported && targets.has(file.serverId)) {
+          files.set(file.id, file)
+        }
+      }
+    }
+  }
+  if (files.size === 0) {
+    return false
+  }
+  const replacements = new Map<string, string>()
+  try {
+    for (const file of files.values()) {
+      const original = await db.loadFile(file.id)
+      if (!original || !isCurrent()) {
+        return false
+      }
+      cancelUpload(file.id)
+      const uploaded = await uploadAttachment(
+        settings.apiKey, file.id, original, file.name, file.isImage
+      )
+      if (!uploaded || isLocalFileRef(uploaded) || !isCurrent()) {
+        return false
+      }
+      replacements.set(file.id, uploaded)
+    }
+  } catch {
+    return false
+  }
+  if (!isCurrent()) {
+    return false
+  }
+  saveServerIds(sessionId, replacements)
+  return true
+}
+
 /** 重传前的退避等待；停止生成时立即返回，由调用方按已停止收尾 */
 const waitForRetry = (attempt: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
@@ -1567,6 +1628,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
     // 这次发送里已经缩小重传过的图（本机 id）
     const shrunkImages = new Set<string>()
     for (let attempt = 0; ; attempt += 1) {
+      sentMessages = []
       /** 附件补齐前出错属于上传失败，请求还没有发出 */
       let preparing = true
       let receivedContent = false
@@ -1735,11 +1797,21 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           continue
         }
         // 附件失效：重新补传后重发。收到过内容块（含丢弃的客户端工具）后不自动重发。
-        if (
+        const indexedTargets =
+          error instanceof ApiError
+            ? indexedInvalidFileIds(error.status, error.message, sentMessages)
+            : null
+        const repaired =
           attempt < FILE_RETRY_LIMIT &&
           !receivedContent &&
-          reuploadInvalidatedFiles(sessionId, request, error)
-        ) {
+          (indexedTargets === null
+            ? reuploadInvalidatedFiles(sessionId, request, error)
+            : await repairIndexedFiles(sessionId, indexedTargets, controller.signal))
+        if (controller.signal.aborted) {
+          reply = settleReply(reply, 'stopped', Date.now())
+          break
+        }
+        if (repaired) {
           await waitForRetry(attempt, controller.signal)
           if (controller.signal.aborted) {
             reply = settleReply(reply, 'stopped', Date.now())
