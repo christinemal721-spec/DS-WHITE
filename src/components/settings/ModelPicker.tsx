@@ -205,9 +205,6 @@ export const ModelPicker = ({ onClose, anchor }: { onClose: () => void; anchor?:
           <span className="wm-details">
             <span className="wm-name">{entry.name}</span>
             <span className="wm-badges">
-              {entry.recommended && (
-                <span className={styles.modelRecommended}>{t('modelRecommended')}</span>
-              )}
               {entry.pro && <span className={styles.modelPro}>Pro</span>}
               {!disabled && supportsVision(id) && (
                 <span className="wm-vision">{t('visionLabel')}</span>

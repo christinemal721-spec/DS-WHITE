@@ -247,17 +247,6 @@
   line-height: 16px;
 }
 
-.modelRecommended {
-  flex-shrink: 0;
-  padding: 1px 7px;
-  background: linear-gradient(110deg, #74afff28, #b09bff29);
-  border-radius: 999px;
-  color: var(--dsw-alias-brand-primary);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 16px;
-}
-
 .modelPickerDialog {
   width: 560px;
   height: 620px;

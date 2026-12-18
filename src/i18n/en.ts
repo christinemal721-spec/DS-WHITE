@@ -305,7 +305,6 @@ export const en = {
   morningWhite: 'Good morning. What’s on your mind?',
   afternoonWhite: 'Good afternoon. I’m listening.',
   eveningWhite: 'Good evening. Take your time.',
-  modelRecommended: 'Recommended',
   apiKeyPlaceholder: 'Enter API Key',
   apiKeyVerifying: 'Verifying...',
   confirm: 'Confirm',

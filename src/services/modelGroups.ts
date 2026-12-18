@@ -1,17 +1,12 @@
-export type ModelEntry = { id: string; name: string; pro: boolean; recommended: boolean }
+export type ModelEntry = { id: string; name: string; pro: boolean }
 export type ModelGroup = { key: string; label: string; models: ModelEntry[] }
-
-/** 新版 DeepSeek-V4.1-Flash（1017 版本）标记为推荐 */
-export const isRecommendedModel = (id: string, silicon = false): boolean =>
-  /(?:^|\/)deepseek[-_]v4\.1[-_]flash[-_]1017$/i.test(id) ||
-  (silicon && /^(?:pro\/)?(?:(?:deepseek-ai|deepseek)\/)?deepseek-v4\.1-flash$/i.test(id))
 
 /**
  * 硅基流动在模型 ID 里用系列名（如 DeepSeek-V4.1-Flash），但模型实际是带发布日期后缀的版本。
- * 展示时补上版本日期，避免 V4.1/V4 与 1017/0731 这类版本混在一起看不出区别。
+ * 展示时补上版本日期，避免 V4.1/V4 与 1214/0731 这类版本混在一起看不出区别。
  */
 const MODEL_DISPLAY_ALIASES: Record<string, string> = {
-  'deepseek-v4.1-flash': 'DeepSeek-V4.1-Flash-1017',
+  'deepseek-v4.1-flash': 'DeepSeek-V4.1-Flash-1214',
   'deepseek-v4-flash': 'DeepSeek-V4-Flash-0731',
   'deepseek-v4-pro': 'DeepSeek-V4-Pro-0813',
   'deepseek-v3': 'DeepSeek-V3-0324',
@@ -149,14 +144,12 @@ const inferVendor = (name: string): string => {
 
 const infoFor = (id: string, silicon: boolean) => {
   const parsed = parseModelId(id, silicon)
-  const recommended = isRecommendedModel(id, silicon)
   if (isToolModel(parsed.vendor, parsed.name)) {
     return {
       key: TOOLS_GROUP_KEY,
       label: '工具模型',
       name: parsed.name,
       pro: parsed.pro,
-      recommended,
     }
   }
   let key = parsed.vendor ? VENDOR_ALIASES[parsed.vendor.toLowerCase()] : undefined
@@ -167,7 +160,7 @@ const infoFor = (id: string, silicon: boolean) => {
     key = inferVendor(parsed.name) || '__other__'
   }
   const label = key === '__other__' ? '其他' : (GROUP_LABELS[key] ?? (parsed.vendor || key))
-  return { key, label, name: parsed.name, pro: parsed.pro, recommended }
+  return { key, label, name: parsed.name, pro: parsed.pro }
 }
 
 /** 模型名里 `提供商/模型` 的展示名；带 Pro/ 前缀时附上 Pro 标记 */
@@ -186,7 +179,6 @@ export const groupModels = (ids: readonly string[], silicon = false): ModelGroup
       id,
       name: info.name,
       pro: info.pro,
-      recommended: info.recommended,
     })
     map.set(info.key, group)
   }

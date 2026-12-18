@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { useModels } from '../../services/models.js'
-import { isRecommendedModel, modelDisplayName } from '../../services/modelGroups.js'
+import { modelDisplayName } from '../../services/modelGroups.js'
 import {
   resolveApiBase,
   setApiBaseUrl,
@@ -83,9 +83,6 @@ export const ApiEndpointField = ({
         >
           {modelDisplayName(model, source === 'siliconflow')}
         </span>
-        {isRecommendedModel(model, source === 'siliconflow') ? (
-          <span className={styles.modelRecommended}>{t('modelRecommended')}</span>
-        ) : null}
       </div>
       {pickerOpen ? <ModelPicker onClose={() => setPickerOpen(false)} /> : null}
     </>

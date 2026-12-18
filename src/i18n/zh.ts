@@ -299,7 +299,6 @@ export const zh = {
   morningWhite: '上午好，今天想聊些什么？',
   afternoonWhite: '下午好，我在听。',
   eveningWhite: '晚上好，慢慢说。',
-  modelRecommended: '推荐',
   apiKeyPlaceholder: '请输入 API Key',
   apiKeyVerifying: '正在验证...',
   confirm: '确定',
