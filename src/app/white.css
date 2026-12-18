@@ -463,7 +463,6 @@ body.light, body.dark {
   --dsw-alias-button-primary-hover: #315f84;
   --dsw-alias-border-l1: color-mix(in srgb,currentColor 6%,transparent);
   --dsw-alias-border-l2: color-mix(in srgb,currentColor 12%,transparent);
-  --dsw-font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
   --dsw-font-markdown-base: calc(16px * var(--white-font-scale))/1.8 var(--dsw-font-family);
   --dsw-font-markdown-base-strong: 600 calc(16px * var(--white-font-scale))/1.8 var(--dsw-font-family);
 }

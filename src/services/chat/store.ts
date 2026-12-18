@@ -1,10 +1,11 @@
+import { rejectedFiles, remoteSnapshot } from './fileRecovery.js'
 import { backupsPaused, checkStorage } from '../storageHealth.js'
 import { create } from 'zustand'
 import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
-import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
+import { getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
   cancelUpload,
   checkImageFileIds,
@@ -1441,7 +1442,7 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   // 用补齐后的会话重新取历史与提问，保证请求里都是 serverId
   const session = getSession(sessionId)
   const resolve = <T extends Message>(message: T): T =>
-    (session?.messages.find((m) => m.id === message.id) as T | undefined) ?? message
+    remoteSnapshot((session?.messages.find((m) => m.id === message.id) as T | undefined) ?? message)
   return {
     history: request.history.map(resolve),
     question: resolve(request.question),
@@ -1449,38 +1450,15 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   }
 }
 
-/** 本次请求实际会用到的服务端 file_id */
-const collectServerFileIds = (request: Request): Set<string> => {
-  const ids = new Set<string>()
-  const add = (files: FileAttachment[]) => {
-    for (const file of files) {
-      if (file.serverId) {
-        ids.add(file.serverId)
-      }
-    }
-  }
-  add(request.question.files)
-  for (const [user] of getContextRounds(request.history)) {
-    add(user.files)
-  }
-  return ids
-}
-
-/**
- * 服务端判定 file_id 失效时，清掉对应附件的 serverId 并丢弃旧的上传任务，
- * 下一次补齐会重新读取本地原件上传。报错里点名了 file_id 就只重置这些，
- * 没点名（如 invalid file_id）则重置本次请求用到的全部附件。
- */
-const reuploadInvalidatedFiles = (sessionId: string, request: Request, error: unknown): boolean => {
+const reuploadInvalidatedFiles = (
+  sessionId: string,
+  sent: CreateMessageRequest['messages'],
+  error: unknown
+): boolean => {
   if (!(error instanceof ApiError) || !getFileErrorCode(error)) {
     return false
   }
-  const mentioned = extractFileIds(error.message)
-  // 重试时原始快照里还是上一轮已被清掉的 serverId，先换成会话里的最新消息
-  const targets =
-    mentioned.length > 0
-      ? new Set(mentioned)
-      : collectServerFileIds(refreshRequest(sessionId, request))
+  const targets = rejectedFiles(sent, error.message)
   const session = getSession(sessionId)
   if (targets.size === 0 || !session) {
     return false
@@ -1568,6 +1546,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
     const shrunkImages = new Set<string>()
     for (let attempt = 0; ; attempt += 1) {
       /** 附件补齐前出错属于上传失败，请求还没有发出 */
+      sentMessages = []
       let preparing = true
       let receivedContent = false
       try {
@@ -1738,7 +1717,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         if (
           attempt < FILE_RETRY_LIMIT &&
           !receivedContent &&
-          reuploadInvalidatedFiles(sessionId, request, error)
+          reuploadInvalidatedFiles(sessionId, sentMessages, error)
         ) {
           await waitForRetry(attempt, controller.signal)
           if (controller.signal.aborted) {

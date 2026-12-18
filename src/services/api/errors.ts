@@ -1,3 +1,4 @@
+import { invalidFilePattern } from '../chat/fileRecovery.js'
 import { ApiError } from './client.js'
 
 /**
@@ -61,7 +62,7 @@ export type FileErrorCode = 'fileIdMissing' | 'fileDataMissing' | 'invalidFileId
 const FILE_ERROR_PATTERNS: ReadonlyArray<readonly [FileErrorCode, RegExp]> = [
   ['fileIdMissing', /file_ids do not exist or are not created under your account/i],
   ['fileDataMissing', /file data not found for file_id/i],
-  ['invalidFileId', /\.source\.file_id: invalid file_id/i],
+  ['invalidFileId', invalidFilePattern],
 ]
 
 /**
@@ -74,11 +75,6 @@ export const getFileErrorCode = (error: unknown): FileErrorCode | null => {
   }
   return FILE_ERROR_PATTERNS.find(([, pattern]) => pattern.test(error.message))?.[0] ?? null
 }
-
-/** 从报错文案里取出服务端 file_id，用于只重置真正失效的附件 */
-export const extractFileIds = (message: string): string[] => [
-  ...new Set(message.match(/file-api-[\w-]+/g) ?? []),
-]
 
 /** 上传失败里能识别出具体原因的情况；其余统一按「上传失败」处理 */
 export type UploadErrorCode = 'fileCountLimit' | 'storageLimit' | 'parseFailed'
