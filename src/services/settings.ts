@@ -11,14 +11,13 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 export type FontSize = 'xsmall' | 'small' | 'standard' | 'large' | 'xlarge'
 
 export type ApiProtocol = 'deepseek' | 'openai'
-export type ApiSource = 'deepseek' | 'siliconflow' | 'bailian' | 'openrouter' | 'custom'
+export type ApiSource = 'deepseek' | 'siliconflow' | 'openrouter' | 'custom'
 
 const FONT_SIZES: FontSize[] = ['xsmall', 'small', 'standard', 'large', 'xlarge']
 
 const DEEPSEEK_API_BASE = __API_ORIGIN__
 const PROVIDER_BASES = {
   siliconflow: 'https://api.siliconflow.cn/v1',
-  bailian: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
   openrouter: 'https://openrouter.ai/api/v1',
 } as const
 const DEFAULT_MODEL = 'deepseek-flash'
@@ -153,9 +152,8 @@ const normalizedBase = (raw: string) => {
 
 const initialApiBaseUrl = (): string => read(KEYS.apiBaseUrl) ?? ''
 
-const initialApiSource = (): ApiSource => {
-  const saved = read(KEYS.apiSource)
-  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'bailian' || saved === 'openrouter' || saved === 'custom') {
+const initialApiSource = (saved: string | null): ApiSource => {
+  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'openrouter' || saved === 'custom') {
     return saved
   }
   const base = normalizedBase(read(KEYS.apiBaseUrl) ?? '')
@@ -169,11 +167,25 @@ const initialApiSource = (): ApiSource => {
 }
 
 export const useSettings = create<Settings>(() => {
-  const apiSource = initialApiSource()
+  const savedSource = read(KEYS.apiSource)
+  const legacyBailian = savedSource === 'bailian'
+  const apiSource = legacyBailian ? 'custom' : initialApiSource(savedSource)
+  const apiBaseUrl = legacyBailian
+    ? 'https://dashscope.aliyuncs.com/compatible-mode/v1'
+    : initialApiBaseUrl()
+  if (legacyBailian) {
+    // 保留旧端点和 Key；先保存地址，避免地址写入失败后把 Key 发往默认端点。
+    try {
+      localStorage.setItem(KEYS.apiBaseUrl, apiBaseUrl)
+      localStorage.setItem(KEYS.apiSource, 'custom')
+    } catch {
+      // 无法写入时，本次仍使用原来的端点。
+    }
+  }
   return {
     apiKey: read(KEYS.apiKey),
     apiSource,
-    apiBaseUrl: initialApiBaseUrl(),
+    apiBaseUrl,
     model:
       apiSource === 'deepseek'
         ? initialModel() === 'deepseek-v4-pro'

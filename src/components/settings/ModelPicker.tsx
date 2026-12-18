@@ -279,7 +279,6 @@ export const ModelPicker = ({ onClose, anchor }: { onClose: () => void; anchor?:
           {t('modelPickerTitle')}
           <small title={source}>
             {silicon ? t('settingsApiSourceSiliconflow')
-              : sourceType === 'bailian' ? t('settingsApiSourceBailian')
               : sourceType === 'openrouter' ? t('settingsApiSourceOpenRouter')
               : source.replace(/^https?:\/\//, '')}
           </small>

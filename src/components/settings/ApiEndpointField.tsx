@@ -35,7 +35,6 @@ export const ApiEndpointField = ({
   const options = [
     { value: 'deepseek', label: t('settingsApiSourceDeepseek') },
     { value: 'siliconflow', label: t('settingsApiSourceSiliconflow') },
-    { value: 'bailian', label: t('settingsApiSourceBailian') },
     { value: 'openrouter', label: t('settingsApiSourceOpenRouter') },
     { value: 'custom', label: t('settingsApiSourceCustom') },
   ] satisfies { value: ApiSource; label: string }[]

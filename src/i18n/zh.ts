@@ -259,7 +259,6 @@ export const zh = {
   settingsApiSource: 'API 来源',
   settingsApiSourceDeepseek: 'DeepSeek API（官方）',
   settingsApiSourceSiliconflow: '硅基流动',
-  settingsApiSourceBailian: '阿里云百炼（北京）',
   settingsApiSourceOpenRouter: 'OpenRouter',
   settingsApiSourceCustom: '其他（自行填写地址）',
   settingsApiSourceSwitchTitle: '切换 API 来源',
