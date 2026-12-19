@@ -127,6 +127,8 @@ export type Session = {
   updatedAt: number
   /** 置顶：固定在侧栏最上方；和官端导出格式里的 pinned 对应 */
   pinned?: boolean
+  /** 当前会话温度；缺省时由模型决定。 */
+  temperature?: number
   /** 包含所有分支的消息，按创建顺序存储。 */
   messages: Message[]
   /** undefined 表示线性消息列表；null 表示空会话。 */

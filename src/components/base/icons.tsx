@@ -49,6 +49,14 @@ export const IconDataOutline16 = () => (
   </svg>
 )
 
+export const IconSlidersOutline20 = () => (
+  <svg data-glyph="SlidersOutline20" aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+    <circle cx="8.5" cy="7" r="2.5" />
+    <circle cx="15.5" cy="17" r="2.5" />
+  </svg>
+)
+
 export const IconUploadOutline14 = () => (
   <svg data-glyph="UploadOutline14" aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" fill="none">
     <path d="M12 15V2M7 7l5-5 5 5M3 16v2q0 3 3 3h12q3 0 3-3v-2" />

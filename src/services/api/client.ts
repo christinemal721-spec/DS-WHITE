@@ -1,5 +1,6 @@
 import { translate, type TranslationMessage } from '../../i18n/index.js'
 import { loadFile } from '../chat/db.js'
+import { temperatureFields } from '../chat/temperature.js'
 import { toSupportedImage } from '../imageFormat.js'
 import { resolveApiBase, resolveApiProtocol, useSettings } from '../settings.js'
 import { readMessageEvent } from './parseEvent.js'
@@ -174,6 +175,7 @@ export async function* streamMessage(
     yield* streamOpenAi(apiKey, body, signal)
     return
   }
+  const { temperature, ...requestBody } = body
   const response = await request(`${resolveApiBase()}/anthropic/v1/messages`, {
     method: 'POST',
     headers: {
@@ -181,7 +183,11 @@ export async function* streamMessage(
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
     },
-    body: JSON.stringify({ ...body, stream: true }),
+    body: JSON.stringify({
+      ...requestBody,
+      ...temperatureFields(temperature, body.thinking.type === 'enabled'),
+      stream: true,
+    }),
     signal,
   })
   const contentType = response.headers.get('Content-Type') ?? ''
@@ -360,7 +366,12 @@ async function* streamOpenAi(
 ): AsyncGenerator<MessageStreamEvent> {
   const messages = await toOpenAiMessages(body)
   const settings = useSettings.getState()
-  const payload: Record<string, unknown> = { model: body.model, messages, stream: true }
+  const payload: Record<string, unknown> = {
+    model: body.model,
+    messages,
+    ...temperatureFields(body.temperature, body.thinking.type === 'enabled'),
+    stream: true,
+  }
   // 硅基流动用 enable_thinking 在推理 / 非推理模式之间切换
   if (settings.apiSource === 'siliconflow') {
     payload.enable_thinking = body.thinking.type === 'enabled'

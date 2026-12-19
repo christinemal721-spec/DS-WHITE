@@ -12,6 +12,7 @@ import { useRoundSelection } from '../messages/roundSelection.js'
 import { CacheBadge, lastCacheRate } from './CacheBadge.js'
 import { ContextPanel } from './ContextPanel.js'
 import { MobileHeader } from './MobileHeader.js'
+import { TemperatureControl } from './TemperatureControl.js'
 import styles from './SessionView.module.css'
 
 /** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底 */
@@ -39,12 +40,17 @@ export const SessionView = ({
   return (
     <div className={styles.view} data-conversation="">
       {isMobile ? (
-        <MobileHeader title={title} onContext={() => setContextOpen(true)} />
+        <MobileHeader
+          title={title}
+          onContext={() => setContextOpen(true)}
+          temperature={<TemperatureControl key={session.id} session={session} mobile />}
+        />
       ) : (
         <div className={styles.header} data-chat-header="">
           <div className={clsx(styles.title, siderCollapsed && styles.withCollapsedSider)}>
             <span title={title} className={styles.titleText}>{title}</span>
           </div>
+          <TemperatureControl key={session.id} session={session} />
           <button
             className={styles.contextButton}
             type="button"

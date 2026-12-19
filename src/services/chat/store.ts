@@ -5,6 +5,7 @@ import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
+import { normalizeTemperature } from './temperature.js'
 import { getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
   cancelUpload,
@@ -725,6 +726,18 @@ export const setContextExcludedExact = (id: string, userIds: string[]) => {
   }
   updateSession(id, (current) => ({ ...current, contextExcluded: [...userIds] }))
   persist(id)
+}
+
+export const setSessionTemperature = (id: string, value: number | undefined) => {
+  const session = getSession(id)
+  if (!session || get().importingHistory || deletingSessions.has(id)) {
+    return
+  }
+  const temperature = normalizeTemperature(value)
+  if (session.temperature !== temperature) {
+    updateSession(id, (current) => ({ ...current, temperature }))
+    persist(id)
+  }
 }
 
 export const setContextCompress = (id: string, count: number) => {
@@ -1522,6 +1535,7 @@ export const onReplyDone = (listener: () => void) => {
 const STREAM_FLUSH_MS = 60
 
 const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
+  const temperature = getSession(sessionId)?.temperature
   const controller = new AbortController()
   if (!getSession(sessionId)?.title) {
     titleRequests.add(controller)
@@ -1641,6 +1655,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             system: [SYSTEM_PROMPT, compactionText, built.system].filter(Boolean).join('\n\n'),
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
+            temperature,
             safety_check: SAFETY_CHECK,
             tools: proModel || openAi ? [] : serverTools(initial.search ?? false),
             ...(!proModel && !openAi && titleRequests.has(controller)
