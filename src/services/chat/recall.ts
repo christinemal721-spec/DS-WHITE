@@ -82,7 +82,7 @@ export const recallRounds = (
   let used = 0
   for (const { index, score } of scored) {
     const [user, reply] = rounds[index]
-    const text = `Gardenia: ${user.content || `[${user.files.length} 个附件]`}\n白: ${getReplyText(reply)}`
+    const text = `User: ${user.content || `[${user.files.length} 个附件]`}\nAssistant: ${getReplyText(reply)}`
     const tokens = estimateTokens(text)
     if (used + tokens > maxTokens) {
       continue

@@ -76,7 +76,7 @@ export const buildSummary = (rounds: [UserMessage, AssistantMessage][]) => {
 
 export type BuiltContext = {
   messages: MessageParam[]
-  /** 追加到 system prompt 的记忆说明（人格 + 核心锚点 + 摘要 + 召回）。 */
+  /** 追加到 system prompt 的记忆说明（核心锚点 + 摘要 + 召回）。 */
   system: string
   summary: string
   recall: RecallHit[]
