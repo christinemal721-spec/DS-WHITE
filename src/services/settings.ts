@@ -5,13 +5,15 @@ import { normalizeLocation, type UserLocation } from './location.js'
 export type Locale = 'zh-CN' | 'en-US'
 
 /** 主题偏好；默认跟随系统 */
+export const palettes = ['ocean', 'seoul', 'silver', 'nordic', 'ember'] as const
+export type Palette = (typeof palettes)[number]
 export type ThemePreference = 'light' | 'dark' | 'system'
 
 /** 正文字体大小 */
 export type FontSize = 'xsmall' | 'small' | 'standard' | 'large' | 'xlarge'
 
 export type ApiProtocol = 'deepseek' | 'openai'
-export type ApiSource = 'deepseek' | 'siliconflow' | 'openrouter' | 'custom'
+export type ApiSource = 'deepseek' | 'siliconflow' | 'openrouter' | 'ark' | 'dashscope' | 'tencent' | 'custom'
 
 const FONT_SIZES: FontSize[] = ['xsmall', 'small', 'standard', 'large', 'xlarge']
 
@@ -19,6 +21,9 @@ const DEEPSEEK_API_BASE = __API_ORIGIN__
 const PROVIDER_BASES = {
   siliconflow: 'https://api.siliconflow.cn/v1',
   openrouter: 'https://openrouter.ai/api/v1',
+  dashscope: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  tencent: 'https://tokenhub.tencentmaas.com/v1',
+  ark: 'https://ark.cn-beijing.volces.com/api/v3',
 } as const
 const DEFAULT_MODEL = 'deepseek-flash'
 
@@ -34,6 +39,7 @@ type Settings = {
   /** 当前选用的模型名（来自接口的模型列表） */
   model: string
   locale: Locale
+  palette: Palette
   themePreference: ThemePreference
   location: UserLocation | null
   ttsVoice: TtsVoice
@@ -54,6 +60,7 @@ const KEYS = {
   model: 'chat-demo:model',
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
+  palette: 'chat-demo:palette',
   themePreference: 'chat-demo:theme-preference',
   ttsVoice: 'chat-demo:tts-voice',
   fontSize: 'chat-demo:font-size',
@@ -128,6 +135,11 @@ const initialLocation = (): UserLocation | null => {
   }
 }
 
+const initialPalette = (): Palette => {
+  const saved = read(KEYS.palette)
+  return palettes.find(key => key === saved) ?? 'ocean'
+}
+
 /** 未保存过时跟随系统 */
 const initialThemePreference = (): ThemePreference => {
   const saved = read(KEYS.themePreference)
@@ -150,10 +162,15 @@ const normalizedBase = (raw: string) => {
   return (/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`).replace(/\/+$/, '')
 }
 
+export const manualModel = (source: ApiSource) =>
+  source === 'ark' || source === 'dashscope' || source === 'tencent'
+const keySlot = (source: ApiSource) => manualModel(source) ? 'chat-demo:' + source + '-api-key' : KEYS.apiKey
+const modelSlot = (source: ApiSource) => manualModel(source) ? 'chat-demo:' + source + '-model' : KEYS.model
+
 const initialApiBaseUrl = (): string => read(KEYS.apiBaseUrl) ?? ''
 
 const initialApiSource = (saved: string | null): ApiSource => {
-  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'openrouter' || saved === 'custom') {
+  if (saved === 'deepseek' || saved === 'siliconflow' || saved === 'openrouter' || saved === 'ark' || saved === 'dashscope' || saved === 'tencent' || saved === 'custom') {
     return saved
   }
   const base = normalizedBase(read(KEYS.apiBaseUrl) ?? '')
@@ -183,7 +200,7 @@ export const useSettings = create<Settings>(() => {
     }
   }
   return {
-    apiKey: read(KEYS.apiKey),
+    apiKey: read(keySlot(apiSource)),
     apiSource,
     apiBaseUrl,
     model:
@@ -191,9 +208,10 @@ export const useSettings = create<Settings>(() => {
         ? initialModel() === 'deepseek-v4-pro'
           ? 'deepseek-v4-pro'
           : DEFAULT_MODEL
-        : initialModel(),
+        : manualModel(apiSource) ? read(modelSlot(apiSource))?.trim() ?? '' : initialModel(),
     locale: initialLocale(),
     location: initialLocation(),
+    palette: initialPalette(),
     themePreference: initialThemePreference(),
     ttsVoice: initialTtsVoice(),
     fontSize: initialFontSize(),
@@ -262,6 +280,11 @@ export const setLocation = (value: UserLocation | null) => {
   useSettings.setState({ location })
 }
 
+export const setPalette = (palette: Palette) => {
+  write(KEYS.palette, palette)
+  useSettings.setState({ palette })
+}
+
 export const setThemePreference = (themePreference: ThemePreference) => {
   write(KEYS.themePreference, themePreference)
   useSettings.setState({ themePreference })
@@ -298,19 +321,22 @@ export const setAutoCollapseThinking = (autoCollapseThinking: boolean) => {
 }
 
 export const setApiKey = (apiKey: string | null) => {
-  write(KEYS.apiKey, apiKey)
+  write(keySlot(useSettings.getState().apiSource), apiKey)
   useSettings.setState({ apiKey })
 }
 
 export const setApiSource = (apiSource: ApiSource) => {
+  const previous = useSettings.getState()
+  if (previous.apiSource === apiSource) return
+  const model = manualModel(apiSource)
+    ? read(modelSlot(apiSource))?.trim() ?? ''
+    : manualModel(previous.apiSource) ? initialModel() : previous.model
+  // Clear the old credential and never apply it to a different endpoint.
+  setApiKey(null)
   write(KEYS.apiSource, apiSource)
-  useSettings.setState({ apiSource })
-  // DeepSeek 官方只接受 Pro / Flash 两档；从其他来源切过来时重置为 Flash
-  if (apiSource === 'deepseek') {
-    const current = useSettings.getState().model
-    if (current !== 'deepseek-v4-pro' && current !== DEFAULT_MODEL) {
-      setModel(DEFAULT_MODEL)
-    }
+  useSettings.setState({ apiSource, model })
+  if (apiSource === 'deepseek' && model !== 'deepseek-v4-pro' && model !== DEFAULT_MODEL) {
+    setModel(DEFAULT_MODEL)
   }
 }
 
@@ -320,7 +346,7 @@ export const setApiBaseUrl = (apiBaseUrl: string) => {
 }
 
 export const setModel = (model: string) => {
-  write(KEYS.model, model)
+  write(modelSlot(useSettings.getState().apiSource), model)
   useSettings.setState({ model })
 }
 

@@ -1,11 +1,13 @@
+import { manualModel } from '../../services/settings.js'
 import { memo, useState } from 'react'
-import { IconChevronDownOutline14 } from '../base/icons.js'
+import { Select } from '../base/Select.js'
 import { setModel, useSettings } from '../../services/settings.js'
 import { groupModels, modelDisplayName } from '../../services/modelGroups.js'
 import { useTranslate } from '../../i18n/index.js'
 import { haptic } from '../../utils/haptic.js'
 import { showToast } from '../base/toastState.js'
 import { ModelPicker } from '../settings/ModelPicker.js'
+import { openSettings } from '../settings/settingsDialogState.js'
 import { ModelMark } from '../settings/ModelMark.js'
 
 export const ModelControl = memo(function ModelControl() {
@@ -13,6 +15,19 @@ export const ModelControl = memo(function ModelControl() {
   const model = useSettings((s) => s.model)
   const source = useSettings((s) => s.apiSource)
   const [anchor, open] = useState<HTMLElement>()
+  if (manualModel(source)) {
+    return (
+      <button
+        type="button"
+        className="wm-trigger"
+        aria-label={source === 'ark' ? t('settingsArkModel') : t('settingsCloudModel')}
+        title={model || t('settingsArkModel')}
+        onClick={() => openSettings('data')}
+      >
+        <ModelMark vendor={source === 'dashscope' ? 'aliyun' : source} />
+      </button>
+    )
+  }
   if (source !== 'deepseek') {
     const label = modelDisplayName(model, source === 'siliconflow')
     return (
@@ -52,13 +67,12 @@ export const ModelControl = memo(function ModelControl() {
     haptic()
   }
   return (
-    <label className="wm-switch" data-no-sheet-drag="">
-      <span aria-hidden="true">{index === 0 ? 'Pro' : 'Flash'}</span>
-      <IconChevronDownOutline14 />
-      <select aria-label={t('modelSwitch')} value={index} onChange={e => select(Number(e.target.value))}>
-        <option value="0">Pro</option>
-        <option value="1">Flash</option>
-      </select>
-    </label>
+    <Select
+      className="wm-switch"
+      ariaLabel={t('modelSwitch')}
+      value={String(index)}
+      options={[{value:'0',label:'Pro'},{value:'1',label:'Flash'}]}
+      onChange={value => select(Number(value))}
+    />
   )
 })

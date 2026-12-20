@@ -37,7 +37,18 @@
   color: var(--white-bubble-ink);
   /* 签名渐变铺满：冰蓝到靛蓝的底 + 同色系细边，浅色带轻投影、深色带冷光 */
   border: 0;
-  background: var(--white-bubble-fill);
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--white-bubble-fill);
+    opacity: var(--gm-bubble, 1);
+  }
   box-shadow: none;
   white-space: pre-wrap;
   word-break: break-word;

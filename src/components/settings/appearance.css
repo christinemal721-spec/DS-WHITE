@@ -1,0 +1,143 @@
+.gm-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.gm-chat-photo {
+  bottom: auto;
+  height: max(100%, var(--gm-photo-height, 100%));
+}
+body[data-gm-photo] [data-ocean-home] {
+  background: transparent;
+}
+/* Let the same photo continue behind the title without showing scrolling text. */
+body[data-gm-photo] [data-conversation] > [data-chat-header]::before {
+  inset: 0 0 -12px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--dsw-alias-bg-base) 56%, transparent),
+    color-mix(in srgb, var(--dsw-alias-bg-base) 44%, transparent) 68%,
+    transparent
+  );
+}
+body[data-gm-photo] [data-chat-header] ~ [data-ocean-list] {
+  clip-path: inset(calc(var(--ocean-top) - 4px) 0 0);
+}
+@media (prefers-reduced-transparency: reduce) {
+  body[data-gm-photo] [data-conversation] > [data-chat-header]::before {
+    inset: 0;
+    background: var(--dsw-alias-bg-base);
+  }
+}
+body[data-gm-photo] [data-ocean-footer]::before {
+  background: none;
+}
+body[data-gm-input] :is([data-ocean-home], [data-conversation]) [data-white-composer],
+.gm-field {
+  background: color-mix(
+    in srgb,
+    var(--dsw-specific-input-major) var(--gm-input, 100%),
+    transparent
+  );
+}
+.gm-look {
+  display: grid;
+  gap: 10px;
+}
+.gm-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.gm-pick button {
+  box-sizing: border-box;
+  width: calc((var(--option-width) - 8px) / 2);
+  height: var(--field-height);
+  border-radius: var(--field-radius);
+  background: var(--field-fill);
+  color: var(--dsw-alias-label-primary);
+  text-align: center;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.gm-pick button:first-of-type {
+  margin-left: auto;
+}
+.gm-pick button:only-of-type {
+  width: var(--option-width);
+}
+.gm-look small {
+  color: var(--dsw-alias-label-secondary);
+  line-height: 1.6;
+}
+.gm-sample {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 14px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 16px 12px 12px;
+  font: var(--dsw-font-markdown-base);
+}
+.gm-example {
+  justify-self: end;
+  position: relative;
+  isolation: isolate;
+  padding: 7px 14px;
+  border-radius: 18px 18px 6px 18px;
+  color: var(--white-bubble-ink);
+}
+.gm-example::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--white-bubble-fill);
+  border-radius: inherit;
+  opacity: var(--gm-bubble, 1);
+}
+.gm-field {
+  position: relative;
+  padding: 9px 12px 9px 16px;
+  border: 1px solid var(--ocean-line);
+  border-radius: 18px;
+  color: var(--dsw-alias-label-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--ocean-depth);
+}
+.gm-field span {
+  background: var(--white-accent);
+  color: var(--white-on-accent);
+  border-radius: 50%;
+  width: 28px;
+  text-align: center;
+  line-height: 28px;
+}
+
+/* Keep scrolling text out of translucent controls. */
+@media (max-width: 767px) {
+  body[data-gm-photo] [data-conversation] {
+    --ocean-overlap: 0px;
+  }
+}
+@media (min-width: 768px) {
+  body[data-gm-photo] [data-ocean-footer]::before {
+    inset: 0;
+    background: color-mix(in srgb, var(--dsw-alias-bg-base) 42%, transparent);
+    backdrop-filter: blur(14px);
+    border-radius: 24px 24px 0 0;
+  }
+}

@@ -33,18 +33,10 @@
   font-weight: 600;
   color: var(--white-icon-active);
 }
-.wm-switch select {
-  position: absolute;
-  inset: -4px 0;
-  width: 100%;
-  height: 44px;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
-}
-.wm-switch:focus-within {
-  outline: 2px solid var(--white-mid);
-  outline-offset: 2px;
+button.wm-switch {
+  min-width: 0;
+  padding: 0 6px;
+  justify-content: center;
 }
 .wm-trigger {
   flex: none;
@@ -186,7 +178,7 @@
   border-radius: 8px;
 }
 .wm-trigger:focus-visible,
-.wm-switch:has(select:focus-visible),
+.wm-switch:focus-visible,
 .wm-picker button:focus-visible {
   outline: 2px solid var(--white-mid);
   outline-offset: 1px;
@@ -350,7 +342,7 @@
 .wm-mark {
   font-family: system-ui, sans-serif;
 }
-.wm-switch:has(select:focus-visible) {
+.wm-switch:focus-visible {
   outline-offset: -1px;
 }
 .wm-star[aria-pressed='true'] svg {
@@ -444,4 +436,10 @@
   cursor: pointer;
   font: inherit;
   font-size: 14px;
+}
+
+button.wm-switch > span:last-child {
+  position: static;
+  transform: none;
+  color: inherit;
 }

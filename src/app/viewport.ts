@@ -81,6 +81,23 @@ export const useMobileViewport = (enabled: boolean) => {
     let animationFrame = 0
     let width = window.innerWidth
     let restingHeight = window.innerHeight
+    // Keep the photo's original crop through both keyboard transitions.
+    let photoTimer = 0
+    const releasePhoto = () => {
+      window.clearTimeout(photoTimer)
+      frame.style.removeProperty('--gm-photo-height')
+    }
+    const lockPhoto = () => {
+      window.clearTimeout(photoTimer)
+      if (!frame.style.getPropertyValue('--gm-photo-height')) {
+        frame.style.setProperty('--gm-photo-height', Math.max(restingHeight, frame.clientHeight) + 'px')
+      }
+    }
+    const onFocusOut = () => {
+      scheduleFrame()
+      window.clearTimeout(photoTimer)
+      photoTimer = window.setTimeout(releasePhoto, 450)
+    }
     // 记住上次写入的值：视口没变就不写样式，避免滚动时反复触发整页布局。
     let lastHeight = ''
     let lastTop = ''
@@ -101,6 +118,7 @@ export const useMobileViewport = (enabled: boolean) => {
         return
       }
       // Some Android browsers resize both viewports. Focus can survive keyboard dismissal.
+      if (width !== window.innerWidth) { releasePhoto() }
       if (width !== window.innerWidth || !inputFocused) {
         width = window.innerWidth
         restingHeight = window.innerHeight
@@ -140,6 +158,7 @@ export const useMobileViewport = (enabled: boolean) => {
     }
     const onFocusIn = () => {
       if (document.activeElement?.matches(inputSelector)) {
+        lockPhoto()
         scheduleFrame()
       }
     }
@@ -150,7 +169,7 @@ export const useMobileViewport = (enabled: boolean) => {
     window.addEventListener('resize', scheduleFrame)
     document.addEventListener('focusin', onFocusIn)
     // 等点击和焦点切换完成，避免按钮移动、或切换输入框时短暂恢复全高。
-    document.addEventListener('focusout', scheduleFrame)
+    document.addEventListener('focusout', onFocusOut)
     // 选区结束后视口可能已变；补一次，让高度/位置回到正确状态。
     const offSelection = onTextSelectionChange(scheduleFrame)
     return () => {
@@ -159,7 +178,8 @@ export const useMobileViewport = (enabled: boolean) => {
       viewport?.removeEventListener('scroll', scheduleFrame)
       window.removeEventListener('resize', scheduleFrame)
       document.removeEventListener('focusin', onFocusIn)
-      document.removeEventListener('focusout', scheduleFrame)
+      document.removeEventListener('focusout', onFocusOut)
+      releasePhoto()
       offSelection()
       reset()
     }

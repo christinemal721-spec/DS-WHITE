@@ -11,6 +11,7 @@ import { showToast } from './components/base/toastState.js'
 import './app/theme.css'
 import './app/global.css'
 import './app/white.css'
+import './app/palettes.css'
 
 // 预先加载公式引擎；失败无所谓，真正显示公式时会重试
 void Promise.resolve(ensureKatex()).catch(() => {})

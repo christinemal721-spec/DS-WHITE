@@ -11,16 +11,57 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="color-scheme" content="light dark" />
+    <!-- Shared by the launch screen, home gradient and palette picker, before JS loads. -->
+    <style>
+      :root[data-palette="seoul"], [data-swatch="seoul"] {
+        --paper:#fcf8fc; --night:#0c1020; --mist:#f2edf6;
+        --haze:#d47b9e; --depth:#3a589c; --action:#963c64;
+        --highlight:#f1a5c2; --edition:"S E O U L";
+      }
+      :root[data-palette="silver"], [data-swatch="silver"] {
+        --paper:#f8f7f3; --night:#0d0e10; --mist:#f4f3ee;
+        --haze:#bab8b1; --depth:#545558; --action:#393a3c;
+        --highlight:#e0ded7; --edition:"S I L V E R";
+      }
+      :root[data-palette="nordic"], html[data-palette="nordic"] [data-ocean-home], [data-swatch="nordic"] {
+        --canvas-light:#f4f9f9; --canvas-dark:#0c181c;
+        --paper:#f5f9fa; --night:#0d171c; --mist:#eff4f6;
+        --haze:#9cb8c6; --depth:#335b5e; --action:#315d65;
+        --highlight:#a7cfdd; --edition:"N O R D I C";
+      }
+      :root[data-palette="ember"], [data-swatch="ember"] {
+        --paper:#fff4ea; --night:#261614; --mist:#ffead8;
+        --haze:#ffb66d; --depth:#ef7938; --action:#a34219;
+        --highlight:#ffb66d; --edition:"E M B E R";
+      }
+      [data-swatch="ocean"] {
+        --mist:#edf4ff; --haze:#80add3; --depth:#244a73; --night:#07111f;
+      }
+      :root[data-palette]:not([data-palette="ocean"]), [data-swatch] {
+        --landscape:
+          radial-gradient(90% 45% at 0% 28%,var(--haze),transparent 85%),
+          radial-gradient(92% 50% at 100% 41%,var(--depth),transparent 88%),
+          linear-gradient(174deg,var(--mist),var(--mist) 5%,var(--depth) 40%,var(--night) 70%);
+        --night-ink:linear-gradient(110deg,#fff 8%,var(--mist) 45%,var(--highlight) 95%);
+      }
+    </style>
     <script>
       (function () {
+        var palette = 'ocean'
         var pref = null
         try {
           pref = localStorage.getItem('chat-demo:theme-preference')
+          var saved = localStorage.getItem('chat-demo:palette')
+          if (['seoul','silver','nordic','ember'].indexOf(saved) >= 0) palette = saved
         } catch (e) {}
         var dark =
           pref === 'dark' ||
           (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
-        var color = dark ? '#07111f' : '#f6f9fe'
+        document.documentElement.dataset.palette = palette
+        var style = getComputedStyle(document.documentElement)
+        var color = style.getPropertyValue(dark ? '--canvas-dark' : '--canvas-light').trim()
+          || style.getPropertyValue(dark ? '--night' : '--paper').trim()
+          || (dark ? '#07111f' : '#f6f9fe')
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
         document.documentElement.style.backgroundColor = color
         document.querySelector('meta[name="theme-color"]').content = color
@@ -137,10 +178,11 @@
     radial-gradient(82% 46% at 85% 49%, #244a73, transparent 85%),
     linear-gradient(173deg, #edf4ff, #b7cde7 18%, #244a73 43%, #07111f 80%);
 }
+html[data-palette]:not([data-palette="ocean"]) #white-splash .bg { background:var(--landscape) }
 #white-splash .sig { filter: drop-shadow(0 1px 3px #07111f40) }
 #white-splash .glow { display:none }
 #white-splash .bg::after {
-  content: 'O C E A N';
+  content: var(--edition, 'O C E A N');
   position:absolute;
   inset: 53% 0 auto;
   text-align:center;
@@ -157,7 +199,7 @@ html[data-splash] [data-ocean-home] .ocean-edition { opacity:0 }
       <div class="bg"></div>
       <div class="sig">
         <img class="glow" src="icons/signature.png" alt="" />
-        <span class="ink" style="background:linear-gradient(110deg,#ffffff 8%,#c7e5ff 48%,#78b7fa 94%);-webkit-mask:url(icons/signature.png) center/contain no-repeat;mask:url(icons/signature.png) center/contain no-repeat"></span>
+        <span class="ink" style="background:var(--night-ink,linear-gradient(110deg,#ffffff 8%,#c7e5ff 48%,#78b7fa 94%));-webkit-mask:url(icons/signature.png) center/contain no-repeat;mask:url(icons/signature.png) center/contain no-repeat"></span>
       </div>
     </div>
     <script>

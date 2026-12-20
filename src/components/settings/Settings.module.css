@@ -854,3 +854,15 @@
   --option-width: 52px;
   min-height: 68px;
 }
+
+.dialog .content[data-section='general'] button[aria-haspopup='listbox']:not(.locationSelectors > button) {
+  justify-content: center;
+  text-align: center;
+  padding-inline: 28px;
+}
+.dialog .content[data-section='general'] button[aria-haspopup='listbox']:not(.locationSelectors > button) > span:first-child {
+  white-space: normal;
+  line-height: 18px;
+  max-height: 36px;
+  overflow-wrap: anywhere;
+}

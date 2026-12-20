@@ -1,3 +1,4 @@
+import { manualModel } from '../../services/settings.js'
 import { useState } from 'react'
 import { ApiError, verifyApiKey } from '../../services/api/client.js'
 import { classifyApiError } from '../../services/api/errors.js'
@@ -39,10 +40,12 @@ export const useApiKeyForm = (onSaved?: () => void) => {
     setVerifying(true)
     setFailure(null)
     try {
-      await verifyApiKey(apiKey)
+      // Ark's authenticated model endpoint is not browser-accessible from WHITE.
+      // Saving locally is not verification; only a chat sent by the user can validate it.
+      if (!manualModel(apiSource)) await verifyApiKey(apiKey)
       if (!isCurrent()) return
       setApiKey(apiKey)
-      void useModels.getState().load(true)
+      if (!manualModel(apiSource)) void useModels.getState().load(true)
       setValue('')
       onSaved?.()
     } catch (e) {

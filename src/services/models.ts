@@ -1,3 +1,4 @@
+import { manualModel } from './settings.js'
 import { create } from 'zustand'
 import { translate } from '../i18n/index.js'
 import { request } from './api/client.js'
@@ -54,7 +55,7 @@ export const useModels = create<ModelListState>((set, get) => ({
   load: async (force = false) => {
     const settings = useSettings.getState()
     const apiKey = settings.apiKey
-    if (!apiKey) {
+    if (!apiKey || manualModel(settings.apiSource)) {
       set({ ids: [], loading: false, error: null, loadedKey: '' })
       return
     }

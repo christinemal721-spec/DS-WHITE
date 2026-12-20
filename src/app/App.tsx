@@ -1,3 +1,4 @@
+import { Background } from '../components/settings/Appearance.js'
 import { useEffect } from 'react'
 import { useTranslate } from '../i18n/index.js'
 import { useSettings } from '../services/settings.js'
@@ -98,6 +99,7 @@ export const App = () => {
             </div>
           ) : null}
           <div className={styles.content}>
+            <Background />
             {siderCollapsed ? <CollapsedSider /> : null}
             {!ready || (activeId !== null && !session) ? (
               <div className={styles.loadingView}>

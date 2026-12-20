@@ -1,3 +1,4 @@
+import { manualModel } from '../../services/settings.js'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { useModels } from '../../services/models.js'
@@ -5,7 +6,7 @@ import { modelDisplayName } from '../../services/modelGroups.js'
 import {
   resolveApiBase,
   setApiBaseUrl,
-  setApiKey,
+  setModel,
   setApiSource,
   useSettings,
   type ApiSource,
@@ -34,6 +35,9 @@ export const ApiEndpointField = ({
 
   const options = [
     { value: 'deepseek', label: t('settingsApiSourceDeepseek') },
+    { value: 'ark', label: t('settingsApiSourceArk') },
+    { value: 'dashscope', label: t('settingsApiSourceAli') },
+    { value: 'tencent', label: t('settingsApiSourceTencent') },
     { value: 'siliconflow', label: t('settingsApiSourceSiliconflow') },
     { value: 'openrouter', label: t('settingsApiSourceOpenRouter') },
     { value: 'custom', label: t('settingsApiSourceCustom') },
@@ -48,7 +52,6 @@ export const ApiEndpointField = ({
     setPendingSource(null)
     setPickerOpen(false)
     // 不同来源的 Key 不通用：切换后必须重新输入
-    setApiKey(null)
     setApiSource(next)
     useModels.setState({ ids: [], loading: false, error: null, loadedKey: '' })
     onSourceSwitched?.()
@@ -57,7 +60,7 @@ export const ApiEndpointField = ({
   // Custom URL edits reload on blur, never on every keystroke.
   useEffect(() => {
     if (
-      source !== 'deepseek' &&
+      source !== 'deepseek' && !manualModel(source) &&
       apiKey &&
       (source !== 'custom' || useSettings.getState().apiBaseUrl.trim())
     ) {
@@ -151,17 +154,30 @@ export const ApiEndpointField = ({
               </div>
             </Modal>
           ) : null}
-          {source === 'deepseek' ? (
-            <div className={styles.description}>
-              {t('settingsDeepseekFixedModel', { model: modelDisplayName(model) })}
-            </div>
+          {manualModel(source) ? (
+            <>
+              <label className={styles.label} htmlFor="ark-model-id">{source === 'ark' ? t('settingsArkModel') : t('settingsCloudModel')}</label>
+              <div className={styles.apiKeyInput}>
+                <input
+                  id="ark-model-id"
+                  value={model}
+                  type="text"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={source === 'ark' ? t('settingsArkModelPlaceholder') : t('settingsCloudModel')}
+                  onChange={(event) => setModel(event.target.value.trim())}
+                />
+              </div>
+              <div className={styles.description}>{source === 'ark' ? t('settingsArkModelHelp') : t('settingsCloudModelHelp')}</div>
+            </>
           ) : source === 'custom' ? (
             modelField
           ) : null}
         </div>
       </div>
       {keyField}
-      {source !== 'deepseek' && source !== 'custom' ? (
+      {source !== 'deepseek' && source !== 'custom' && !manualModel(source) ? (
         <div className={styles.cell}>
           <div className={styles.apiKey}>{modelField}</div>
         </div>

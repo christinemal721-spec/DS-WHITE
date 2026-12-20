@@ -399,19 +399,19 @@ export const IconMicFill16 = () => (
 
 export const IconPlayMediaOutline16 = () => (
   <svg
+    data-glyph="PlayMediaOutline16"
     width={16}
     height={16}
-    viewBox="0 0 16 16"
+    viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.25}
+    strokeWidth={2.1}
     strokeLinecap="round"
     strokeLinejoin="round"
-    xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
   >
-    <path d="M2.75 6.1v3.8h2.4L8.5 12.75V3.25L5.15 6.1z" />
-    <path d="M10.9 5.6a3.3 3.3 0 0 1 0 4.8M12.6 4a5.6 5.6 0 0 1 0 8" />
+    <path d="M2 8.5v7h4.5L12 20V4L6.5 8.5z" />
+    <path d="M15.5 8a5.5 5.5 0 0 1 0 8M19 5a10 10 0 0 1 0 14" />
   </svg>
 )
 

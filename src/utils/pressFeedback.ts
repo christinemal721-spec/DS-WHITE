@@ -34,7 +34,8 @@ export const setupPressFeedback = () => {
         style.getPropertyValue('--white-press-tint').trim() || 'rgba(100, 130, 200, .22)'
       const clear = 'inset 0 0 0 100vmax transparent' + shadow
       const tint = 'inset 0 0 0 100vmax ' + color + shadow
-      const scale = reducedMotion.matches ? '1' : '1.06'
+      // Scaling a full-width tab briefly adds a horizontal scrollbar on desktop.
+      const scale = reducedMotion.matches || control.matches('[role="tab"]') ? '1' : '1.06'
       control.setAttribute('data-press-feedback', '')
       const animation = control.animate(
         [

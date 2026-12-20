@@ -529,8 +529,9 @@ body.dark [data-ocean-home] > [class^="header-"] button {
 body [style*="--sig-width"] { filter:var(--sea-ink) }
 .ocean-edition {
   font: 500 10px/1.5 ui-monospace,monospace;
-  letter-spacing:.46em;
-  padding-left:.46em;
+  letter-spacing:.25em;
+  padding-left:.25em;
+  transform:translateY(4px);
   text-transform:uppercase;
   color:var(--white-on-glass);
   margin:-8px 0 14px;

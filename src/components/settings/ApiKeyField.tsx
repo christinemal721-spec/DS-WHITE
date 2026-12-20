@@ -1,7 +1,7 @@
+import { manualModel } from '../../services/settings.js'
 import { useState } from 'react'
 import { IconEditOutline16 } from '../base/icons.js'
 import { useSettings } from '../../services/settings.js'
-import { useIsMobile } from '../../app/viewport.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
 import { useApiKeyForm } from './useApiKeyForm.js'
@@ -21,7 +21,7 @@ type ApiKeyEditor = ReturnType<typeof useApiKeyEditor>
 /** API Key：保存后只显示掩码，点编辑按钮才能重新输入 */
 export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
   const t = useTranslate()
-  const isMobile = useIsMobile()
+  const ark = useSettings((state) => manualModel(state.apiSource))
   const { apiKey, editing, setEditing, form, showInput } = editor
 
   return (
@@ -45,8 +45,8 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
               placeholder={t('apiKeyPlaceholder')}
               autoComplete="off"
               spellCheck={false}
-              // 移动端打开设置时不弹键盘，点编辑后才聚焦
-              autoFocus={!isMobile || editing}
+              // 仅主动编辑时聚焦，避免切换标签触发滚动
+              autoFocus={editing}
               value={form.value}
               onChange={(event) => form.setValue(event.target.value)}
               onKeyDown={(event) => {
@@ -63,6 +63,7 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
             />
           </div>
         )}
+        {ark && <div className={styles.description}>{t('settingsArkKeyHelp')}</div>}
         {showInput && form.error ? <div className={styles.error}>{form.error}</div> : null}
         {showInput ? (
           // 输入框正下方固定一个「确认」，没输入时置灰；修改已保存的 Key 时可取消

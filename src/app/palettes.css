@@ -1,0 +1,174 @@
+.palette-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 12px);
+  margin-top: 12px;
+}
+@media (max-width: 359px) {
+  .palette-options button:lang(en) { font-size: 11px; }
+}
+.palette-options button {
+  display: grid;
+  gap: 7px;
+  color: var(--dsw-alias-label-secondary);
+  font: 13px/1.4 var(--dsw-font-family);
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.palette-sample {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  height: clamp(27.5px, 8vw, 38px);
+  border-radius: 13px;
+  background: var(--landscape);
+  box-shadow: inset 0 0 0 1px #80808026;
+}
+.palette-sample svg {
+  margin: 6px;
+  color: #fff;
+  background: #ffffff21;
+  padding: 2px;
+  border-radius: 50%;
+}
+.palette-options [aria-pressed=true] {
+  font-weight: 600;
+  color: var(--white-on-glass);
+}
+.palette-options [aria-pressed=true] .palette-sample {
+  outline: 2px solid var(--white-accent);
+  outline-offset: 2px;
+}
+::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: ease-in-out;
+}
+
+/* Keep Ocean's original values intact. Only home and launch use the full landscape. */
+html[data-palette]:not([data-palette=ocean]) body.light,
+html[data-palette=nordic] body.light [data-ocean-home] {
+  --dsw-alias-bg-base: var(--paper);
+  --dsw-alias-bg-layer-2: #fff;
+  --dsw-alias-bg-layer-3: var(--paper);
+  --dsw-alias-label-primary: var(--night);
+  --dsw-specific-sidebar-fill: var(--mist);
+  --dsw-specific-input-major: #fff;
+  --dsw-specific-selector: color-mix(in srgb,var(--action) 8%,var(--paper));
+  --white-glass: #fff;
+  --white-accent: var(--action);
+  --white-on-accent: white;
+  --white-on-glass: var(--action);
+  --white-bubble-ink: var(--night);
+  --surface-bubble: color-mix(in srgb,var(--action) 12%,var(--paper));
+  --sea-mist:
+    radial-gradient(95% 60% at 0% 12%,color-mix(in srgb,var(--haze) 31%,transparent),transparent 85%),
+    radial-gradient(78% 55% at 98% 24%,color-mix(in srgb,var(--depth) 12%,transparent),transparent),
+    linear-gradient(var(--mist),var(--paper) 85%);
+  --sea-shadow: 0 6px 24px color-mix(in srgb,var(--night) 6%,transparent);
+  --signature: linear-gradient(110deg,var(--night),var(--action) 45%,var(--haze));
+}
+html[data-palette]:not([data-palette=ocean]) body.dark,
+html[data-palette=nordic] body.dark [data-ocean-home] {
+  --dsw-alias-bg-base: var(--night);
+  --dsw-alias-bg-layer-2: color-mix(in srgb,var(--night) 92%,var(--haze));
+  --dsw-alias-bg-layer-3: color-mix(in srgb,var(--night) 85%,var(--haze));
+  --dsw-alias-label-primary: var(--mist);
+  --dsw-specific-sidebar-fill: color-mix(in srgb,var(--night) 96%,var(--haze));
+  --dsw-specific-input-major: var(--dsw-alias-bg-layer-2);
+  --dsw-specific-selector: color-mix(in srgb,var(--night) 85%,var(--highlight));
+  --white-glass: var(--dsw-alias-bg-layer-2);
+  --white-accent: var(--highlight);
+  --white-on-accent: var(--night);
+  --white-on-glass: var(--highlight);
+  --white-bubble-ink: var(--mist);
+  --surface-bubble: color-mix(in srgb,var(--night) 79%,var(--highlight));
+  --sea-mist: var(--landscape);
+  --signature: var(--night-ink);
+}
+html[data-palette]:not([data-palette=ocean]) body,
+html[data-palette=nordic] body [data-ocean-home] {
+  --white-ice: var(--mist);
+  --white-icon-active: var(--white-accent);
+  --white-mid: var(--haze);
+  --white-indigo: var(--action);
+  --white-caret: var(--white-accent);
+  --white-icon: var(--dsw-alias-label-secondary);
+  --white-icon-muted: var(--dsw-alias-label-tertiary);
+  --white-icon-glow: transparent;
+  --white-glow: transparent;
+  --white-rim: linear-gradient(120deg,var(--haze),var(--depth));
+  --white-press-tint: color-mix(in srgb,var(--white-accent) 20%,transparent);
+  --white-thinking-fill: var(--surface-bubble);
+  --white-bubble-fill: linear-gradient(var(--surface-bubble),var(--surface-bubble));
+  --white-bubble-rim: var(--white-bubble-fill);
+  --trace-color: var(--white-accent);
+  --dsw-specific-bubble: var(--surface-bubble);
+  --dsw-specific-login-input: var(--white-glass);
+  --dsw-alias-label-secondary: color-mix(in srgb,var(--dsw-alias-label-primary) 76%,var(--dsw-alias-bg-base));
+  --dsw-alias-label-tertiary: color-mix(in srgb,var(--dsw-alias-label-primary) 64%,var(--dsw-alias-bg-base));
+  --dsw-alias-label-caption: var(--dsw-alias-label-tertiary);
+  --dsw-alias-button-primary-fill: var(--action);
+  --dsw-alias-button-primary-hover: color-mix(in srgb,var(--action) 85%,black);
+  --dsw-alias-button-elevated-fill: var(--white-glass);
+  --dsw-alias-button-ghost-active-border: color-mix(in srgb,var(--white-accent) 38%,transparent);
+  --dsw-alias-button-ghost-active-fill: var(--dsw-specific-selector);
+  --dsw-alias-button-ghost-active-hover: var(--surface-bubble);
+  --dsw-alias-interactive-bg-hover: color-mix(in srgb,var(--white-accent) 9%,transparent);
+  --dsw-alias-interactive-bg-active: var(--white-press-tint);
+  --dsw-alias-interactive-bg-hover-accent: var(--white-press-tint);
+  --dsw-specific-sidebar-nav-item-hover: var(--dsw-alias-interactive-bg-hover);
+  --dsw-specific-sidebar-nav-item-active-accent: var(--surface-bubble);
+  --dsw-alias-markdown-inline-code: var(--dsw-specific-selector);
+  --dsw-alias-markdown-code-block: var(--dsw-specific-sidebar-fill);
+  --dsw-alias-markdown-code-block-banner: var(--dsw-specific-selector);
+  --dsw-alias-markdown-tag: var(--dsw-specific-selector);
+  --dsw-alias-markdown-citation: var(--dsw-specific-selector);
+}
+html[data-palette]:not([data-palette=ocean]) body .signature-tint { background: var(--signature) }
+html[data-palette]:not([data-palette=ocean]) body.dark [data-ocean-home] > [class^="header-"] button {
+  color: var(--night);
+}
+
+html[data-palette]:not([data-palette=ocean]) body.dark .white-switch[aria-checked=true] span {
+  background: var(--night);
+}
+html[data-palette]:not([data-palette=ocean]) body.dark .ocean-edition {
+  color: var(--mist);
+}
+
+/* Pine-tinted reading surfaces. The welcome scene reuses the original winter hues. */
+html:root[data-palette=nordic] body.light,
+html:root[data-palette=nordic] body.dark {
+  --action: #2c5f63;
+  --highlight: #a0d1d7;
+  --haze: #94b8c0;
+  --white-mid: var(--haze);
+  --white-icon: var(--dsw-alias-label-secondary);
+  --white-icon-muted: var(--dsw-alias-label-tertiary);
+}
+html:root[data-palette=nordic] body.light {
+  --dsw-alias-bg-base: var(--canvas-light);
+  --dsw-alias-bg-layer-2: #feffff;
+  --dsw-alias-bg-layer-3: #f2f8f8;
+  --dsw-specific-sidebar-fill: #ecf4f4;
+  --dsw-specific-input-major: #feffff;
+  --dsw-specific-selector: #e3eded;
+  --dsw-alias-label-primary: #0e1b1d;
+  --dsw-alias-label-secondary: #415051;
+  --dsw-alias-label-tertiary: #5c696a;
+  --surface-bubble: #dae7e6;
+  --white-glass: var(--dsw-alias-bg-layer-2);
+}
+html:root[data-palette=nordic] body.dark {
+  --dsw-alias-bg-base: var(--canvas-dark);
+  --dsw-alias-bg-layer-2: #16262a;
+  --dsw-alias-bg-layer-3: #203336;
+  --dsw-specific-sidebar-fill: #121e23;
+  --dsw-specific-selector: #223639;
+  --dsw-alias-label-primary: #edf4f5;
+  --dsw-alias-label-secondary: #b7c3c3;
+  --dsw-alias-label-tertiary: #9ba8a9;
+  --surface-bubble: #294144;
+}

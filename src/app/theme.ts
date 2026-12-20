@@ -61,7 +61,10 @@ const syncFontSize = () => {
 
 const syncTheme = () => {
   const theme = resolveTheme(useSettings.getState().themePreference, getOsTheme())
-  if (theme !== appliedTheme) {
+  const palette = useSettings.getState().palette
+  const root = document.documentElement
+  if (theme !== appliedTheme || root.dataset.palette !== palette) {
+    root.dataset.palette = palette
     appliedTheme = theme
     applyTheme(theme)
   }

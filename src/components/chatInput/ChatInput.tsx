@@ -1,3 +1,4 @@
+import { manualModel } from '../../services/settings.js'
 import { useComposerEdit } from './useComposerEdit.js'
 import { IconCloseOutline16 } from '../base/icons.js'
 import { useSmoothHeight } from '../../utils/smoothHeight.js'
@@ -29,7 +30,7 @@ import { IconButton } from '../base/IconButton.js'
 import { ModelControl } from './ModelControl.js'
 import { rememberModel } from '../settings/modelLibrary.js'
 import { Tooltip } from '../base/Tooltip.js'
-import { ensureApiKey } from '../settings/settingsDialogState.js'
+import { ensureApiKey, openSettings } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
 import { showToast } from '../base/toastState.js'
 import { ACCEPT, isImage, resolveMimeType, useUploads } from '../../services/attachments.js'
@@ -188,6 +189,11 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     }
     if (!imagesSupported && (edit?.files.some(file => file.isImage) || getDraft(draftKey).attachments.some((item) => item.isImage))) {
       showToast(t(proModel ? 'proNoImageTip' : 'modelNoImageTip'))
+      return
+    }
+    if (manualModel(useSettings.getState().apiSource) && !useSettings.getState().model.trim()) {
+      showToast(t('settingsArkModelRequired'))
+      openSettings('data')
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
