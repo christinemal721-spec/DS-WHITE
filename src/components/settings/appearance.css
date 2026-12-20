@@ -15,10 +15,12 @@ body[data-gm-photo] [data-ocean-home] {
 }
 /* Let the same photo continue behind the title without showing scrolling text. */
 body[data-gm-photo] [data-conversation] > [data-chat-header]::before {
+  --title-tint: 16%;
+  --title-edge: 10%;
   inset: 0 0 -12px;
   background: linear-gradient(
-    color-mix(in srgb, var(--dsw-alias-bg-base) 56%, transparent),
-    color-mix(in srgb, var(--dsw-alias-bg-base) 44%, transparent) 68%,
+    color-mix(in srgb, var(--dsw-alias-bg-base) var(--title-tint), transparent),
+    color-mix(in srgb, var(--dsw-alias-bg-base) var(--title-edge), transparent) 68%,
     transparent
   );
 }
@@ -27,8 +29,8 @@ body[data-gm-photo] [data-chat-header] ~ [data-ocean-list] {
 }
 @media (prefers-reduced-transparency: reduce) {
   body[data-gm-photo] [data-conversation] > [data-chat-header]::before {
-    inset: 0;
-    background: var(--dsw-alias-bg-base);
+    --title-tint: 36%;
+    --title-edge: 30%;
   }
 }
 body[data-gm-photo] [data-ocean-footer]::before {
