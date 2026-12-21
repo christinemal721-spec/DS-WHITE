@@ -366,6 +366,7 @@ export const zh = {
   modelNoImageTip: '当前模型不支持图片识别，请先移除图片或换一个支持图片的模型',
   openAiNoSearchTooltip: 'OpenAI 兼容接口不支持智能搜索',
   siliconflowNoSearchTooltip: '硅基流动的对话接口没有内置联网搜索',
+  arkAlwaysThinkingTooltip: '此方舟模型始终开启深度思考',
   openAiNoThinkTooltip: 'OpenAI 兼容接口不发送深度思考开关',
   search: '智能搜索',
   uploadFile: '上传文件',

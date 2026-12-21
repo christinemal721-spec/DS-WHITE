@@ -12,6 +12,7 @@ import {
   IconThinkOutline14,
 } from '../base/icons.js'
 import { resolveApiProtocol, setSearch, setThinking, useSettings } from '../../services/settings.js'
+import { arkAlwaysThinks } from '../../services/api/arkThinking.js'
 import { supportsVision } from '../../services/modelCapabilities.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
@@ -69,8 +70,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const model = useSettings((state) => state.model)
   const apiSource = useSettings((state) => state.apiSource)
   const openAi = useSettings((state) => resolveApiProtocol(state) === 'openai')
-  // 硅基流动的对话接口用 enable_thinking 控制推理模式；其他 OpenAI 兼容来源暂不发送这个参数
-  const canThink = !openAi || apiSource === 'siliconflow'
+  const arkFixedThinking = apiSource === 'ark' && arkAlwaysThinks(model)
+  const canThink = !openAi || apiSource === 'siliconflow' || (apiSource === 'ark' && !arkFixedThinking)
+  const thinkingActive = arkFixedThinking || (canThink && thinking)
+  const thinkingTooltip = arkFixedThinking
+    ? t('arkAlwaysThinkingTooltip')
+    : canThink ? t('deactivatedThinkTooltip') : t('openAiNoThinkTooltip')
   // 只有 DeepSeek 官方的 Pro 模型有这些限制；其他模型按各自能力处理
   const proModel = !openAi && model === 'deepseek-v4-pro'
   // 纯文本模型（如 DeepSeek-V3.2）不发送图片；DeepSeek 官方仍按 Pro 特殊处理
@@ -297,13 +302,13 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         {/* 模型切换 / 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
         <div ref={togglesRef} className={styles.toggles}>
           <ModelControl />
-          <Tooltip content={canThink ? t('deactivatedThinkTooltip') : t('openAiNoThinkTooltip')}>
+          <Tooltip content={thinkingTooltip}>
             <button
               type="button"
-              className={clsx(styles.toggle, thinking && canThink && styles.selected)}
+              className={clsx(styles.toggle, thinkingActive && styles.selected)}
               data-thinking-toggle
               aria-label={t('thinkingSwitch')}
-              aria-pressed={thinking && canThink}
+              aria-pressed={thinkingActive}
               disabled={!canThink}
               onClick={() => setThinking(!thinking)}
             >

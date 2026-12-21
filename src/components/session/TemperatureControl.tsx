@@ -8,6 +8,7 @@ import {
   normalizeTemperature,
 } from '../../services/chat/temperature.js'
 import type { Session } from '../../services/chat/types.js'
+import { arkAlwaysThinks } from '../../services/api/arkThinking.js'
 import { useSettings } from '../../services/settings.js'
 import { IconButton } from '../base/IconButton.js'
 import { IconRefreshOutline16, IconSlidersOutline20 } from '../base/icons.js'
@@ -15,7 +16,9 @@ import styles from './TemperatureControl.module.css'
 
 export const TemperatureControl = ({ session, mobile }: { session: Session; mobile?: boolean }) => {
   const t = useTranslate()
-  const thinking = useSettings((state) => state.thinking)
+  const thinking = useSettings(
+    (state) => state.thinking || (state.apiSource === 'ark' && arkAlwaysThinks(state.model))
+  )
   const importing = useChatStore((state) => state.importingHistory)
   const disabled = thinking || importing
   const [open, setOpen] = useState(false)

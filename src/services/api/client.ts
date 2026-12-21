@@ -3,6 +3,7 @@ import { loadFile } from '../chat/db.js'
 import { temperatureFields } from '../chat/temperature.js'
 import { toSupportedImage } from '../imageFormat.js'
 import { resolveApiBase, resolveApiProtocol, useSettings } from '../settings.js'
+import { arkAlwaysThinks, arkThinkingFields } from './arkThinking.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
@@ -366,10 +367,12 @@ async function* streamOpenAi(
 ): AsyncGenerator<MessageStreamEvent> {
   const messages = await toOpenAiMessages(body)
   const settings = useSettings.getState()
+  const ark = settings.apiSource === 'ark'
   const payload: Record<string, unknown> = {
     model: body.model,
     messages,
-    ...temperatureFields(body.temperature, body.thinking.type === 'enabled'),
+    ...temperatureFields(body.temperature, body.thinking.type === 'enabled' || (ark && arkAlwaysThinks(body.model))),
+    ...(ark ? arkThinkingFields(body.model, body.thinking) : {}),
     stream: true,
   }
   // 硅基流动用 enable_thinking 在推理 / 非推理模式之间切换

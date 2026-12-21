@@ -374,6 +374,7 @@ export const en = {
   modelNoImageTip: 'This model does not support images. Remove them or choose a vision-capable model.',
   openAiNoSearchTooltip: 'Web search is not available with the OpenAI-compatible API',
   siliconflowNoSearchTooltip: 'SiliconFlow chat completions has no built-in web search',
+  arkAlwaysThinkingTooltip: 'This Ark model always uses deep thinking',
   openAiNoThinkTooltip: 'DeepThink is not sent to OpenAI-compatible APIs',
   search: 'Search',
   uploadFile: 'Upload files',
