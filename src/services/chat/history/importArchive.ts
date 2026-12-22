@@ -156,6 +156,10 @@ export const importArchive = async (
         }
         checkManifest(await readJson(entry))
         manifest = true
+      } else if (path === 'julian/config.json') {
+        // JULIAN v3 ZIP 可附带自己的上下文与提示词配置；只迁移标准会话和附件。
+        // 仍完整读取并校验条目，不解析或应用其配置。
+        await skipEntry(entry)
       } else if (path === USER_PATH && !index && imported.size === 0) {
         // 账号信息（已脱敏）不导入；文件可能缺失。
         await skipEntry(entry)
