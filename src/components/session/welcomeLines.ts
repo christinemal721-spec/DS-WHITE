@@ -150,10 +150,55 @@ function hourLine(h: number, week: number): Line | undefined {
   return undefined
 }
 
+// Festival dates use the device's local calendar. Leap lunar months (e.g. "6bis")
+// deliberately do not match ordinary festival months. No network or location permission.
+function festival(now: Date): Line | undefined {
+  const month = now.getMonth() + 1
+  const date = now.getDate()
+  if (month === 12 && date === 24) {
+    return ['今晚，愿你平安。', 'May tonight be peaceful.']
+  }
+  if (month === 12 && date === 25) {
+    return ['圣诞快乐，铃儿响叮当。', 'Merry Christmas, jingle bells!']
+  }
+  try {
+    const formatter = new Intl.DateTimeFormat('en-u-ca-chinese', {
+      month: 'numeric',
+      day: 'numeric',
+    })
+    if (formatter.resolvedOptions().calendar !== 'chinese') return undefined
+    const lunar = (time: Date) => {
+      const parts = formatter.formatToParts(time)
+      const lunarMonth = parts.find((part) => part.type === 'month')?.value
+      const lunarDay = parts.find((part) => part.type === 'day')?.value
+      return `${lunarMonth ?? ''}/${lunarDay ?? ''}`
+    }
+    switch (lunar(now)) {
+      case '1/1':
+        return ['新岁安康。', 'Wishing you peace in the new year.']
+      case '1/15':
+        return ['灯火可亲，岁岁团圆。', 'May every year bring you together.']
+      case '5/5':
+        return ['端午安康。', 'A peaceful Dragon Boat Festival.']
+      case '7/7':
+        return ['今夜，星河相逢。', 'Tonight, the stars meet.']
+      case '8/15':
+        return ['愿此夜，人月两圆。', 'May the moon and those you love be close tonight.']
+    }
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), date + 1, 12)
+    if (lunar(tomorrow) === '1/1') {
+      return ['今夜，万家灯火。', 'Tonight, a thousand homes are lit.']
+    }
+  } catch {
+    // An older browser may not provide this calendar; fall back to ordinary greetings.
+  }
+  return undefined
+}
+
 export function welcomeLine(
   now: Date,
   last: number,
-  first: number,
+  _first: number,
   count: number,
   palette: keyof typeof themes,
   city: string,
@@ -165,11 +210,6 @@ export function welcomeLine(
   const month = now.getMonth() + 1,
     date = now.getDate(),
     h = now.getHours()
-  const start = new Date(first)
-  const age =
-    (Date.UTC(now.getFullYear(), month - 1, date) -
-      Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
-    day
   if (month === 1 && date === 1) {
     return ['新年的第一句话。', 'The first words of a new year.']
   }
@@ -179,14 +219,9 @@ export function welcomeLine(
   if (month === 2 && date === 29) {
     return ['四年一遇的今天。', 'A leap day.']
   }
-  if (age === 99) {
-    return ['今天是第 100 天。', 'Day 100.']
-  }
-  if (age > 360 && month === start.getMonth() + 1 && date === start.getDate()) {
-    return ['又是一年，初见的这天。', 'Another year since we met.']
-  }
-  if (count === 100 && now.toDateString() === new Date(last).toDateString()) {
-    return ['整整一百段对话。', 'A hundred conversations.']
+  const holiday = festival(now)
+  if (holiday) {
+    return holiday
   }
   const special = sky(now, city)
   if (special) {
@@ -206,7 +241,7 @@ export function welcomeLine(
     return ['相遇在奇点的嘤咛。', 'A whisper at the singularity.']
   }
   if (m < 5) {
-    return ['还有什么想说的？', 'Anything else on your mind?']
+    return ['我在呢。', 'I’m right here.']
   }
   const timed = hourLine(h, now.getDay())
   if (timed && roll < 0.38) {

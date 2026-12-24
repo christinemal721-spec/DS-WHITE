@@ -186,6 +186,11 @@
   box-shadow: 0 0 10px rgba(140, 158, 255, 0.45);
 }
 
+:global(html:not([data-palette="ocean"]) body) .meter_normal {
+  background: linear-gradient(90deg, var(--white-mid), var(--white-on-glass));
+  box-shadow: none;
+}
+
 .meter_warn {
   background: #f5a524;
 }

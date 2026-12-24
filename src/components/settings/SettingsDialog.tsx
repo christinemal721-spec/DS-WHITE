@@ -157,8 +157,8 @@ const SettingsContent = ({
               <h3 className="wm-section">{t('uiAppearance')}</h3>
               <ThemeSetting />
               <PaletteSetting />
-              <LocaleSetting />
               <FontSizeSetting />
+              <LocaleSetting />
               <h3 className="wm-section">{t('uiChat')}</h3>
               <AutoCollapseThinkingSetting />
               <AutoCompactSetting />

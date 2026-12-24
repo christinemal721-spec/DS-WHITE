@@ -58,7 +58,7 @@ export const useEdgeSwipe = (enabled: boolean) => {
       if (
         event.target instanceof Element &&
         event.target.closest(
-          '.wm-switch, input, textarea, [contenteditable="true"], [role="dialog"], [data-motion="fade"]'
+          'dialog, [data-round-rail], .wm-switch, input, textarea, [contenteditable="true"], [role="dialog"], [data-motion="fade"]'
         )
       ) {
         tracking = false

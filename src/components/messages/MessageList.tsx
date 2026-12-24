@@ -27,6 +27,7 @@ import { AssistantMessage } from './AssistantMessage.js'
 import { MessageErrorBoundary } from './MessageErrorBoundary.js'
 import { EditAnchorContext, ScrollToBottomContext } from './scrollContext.js'
 import { UserMessage } from './UserMessage.js'
+import { RoundRail } from './RoundRail.js'
 import { validCompaction } from '../../services/chat/compaction.js'
 import { estimateTokens } from '../../services/chat/context.js'
 import { useSettings } from '../../services/settings.js'
@@ -963,6 +964,9 @@ export const MessageList = ({
         </div>
         <EditAnchorContext.Provider value={anchorEdit}>{footer}</EditAnchorContext.Provider>
         <div ref={jumpAnchorRef} className={styles.jumpAnchor}>
+          {!selecting && (
+            <RoundRail key={session.id} messages={messages} sessionId={session.id} getScrollEl={getScrollEl} />
+          )}
           <button
             type="button"
             className={clsx(styles.jumpButton, showJump && styles.jumpVisible)}

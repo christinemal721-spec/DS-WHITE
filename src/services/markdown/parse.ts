@@ -112,21 +112,36 @@ const CJK = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\ufe30-\ufe4f\uff00-\uffef]
  * 标准 Markdown 规定：** 紧挨着标点、另一侧紧挨着文字时不算加粗，
  * 所以「**“你好”**然后」「**标题：**内容」「**《三体》**很好看」在中文里整段认不出来。
  * 解析器没认出来的这些，在纯文本里补认一遍：
- * - **加粗** 都补；前后紧挨英文字母数字的不补（如 2**10 是乘方）
+ * - 紧挨英文或数字时只补中文内容，避免把 2**10 当作强调
  * - __加粗__ 和 *斜体* 只在内容含中文时补，避免误伤 __init__、a*b*c
  */
 const EMPHASIS =
-  /(?<![A-Za-z0-9*\\])\*\*(?![\s*])([^\n]*?[^\s\\])\*\*(?![A-Za-z0-9*])|(?<![A-Za-z0-9_\\])__(?![\s_])([^\n]*?[^\s\\])__(?![A-Za-z0-9_])|(?<![A-Za-z0-9*\\])\*(?![\s*])([^*\n]*?[^\s*\\])\*(?![A-Za-z0-9*])/g
+  /(?<![*\\])\*\*[ \t]*(?![\s*])([^*\n]*?[^\s*\\])[ \t]*\*\*(?!\*)|(?<![A-Za-z0-9_\\])__(?![\s_])([^\n]*?[^\s\\])__(?![A-Za-z0-9_])|(?<![A-Za-z0-9*\\])\*(?![\s*])([^*\n]*?[^\s*\\])\*(?![A-Za-z0-9*])/g
 
 const fixEmphasis = (value: string): PhrasingContent[] => {
   if (!value.includes('*') && !value.includes('__')) {
     return [text(value)]
+  }
+  // Only infer a missing closing marker at the end of a quoted Chinese line.
+  // Some models repeat “ instead of ”. Keep the original punctuation untouched.
+  if (value.includes('**')) {
+    value = value.replace(
+      /(?<![*\\])\*\*([“「『《][^*\n]+?[”」』》]|“[^*\n]+[。！？…]“)(?=[\p{P}\p{S}\p{M}\u200d \t]*$)/gmu,
+      (whole: string, quote: string, offset: number) =>
+        CJK.test(quote) && !value.slice(offset + whole.length).split('\n', 1)[0].includes('*')
+          ? whole + '**'
+          : whole
+    )
   }
   const result: PhrasingContent[] = []
   let last = 0
   for (const match of value.matchAll(EMPHASIS)) {
     const [whole, bold, underline, italic] = match
     const inner = bold ?? underline ?? italic
+    if (bold !== undefined && !CJK.test(inner) &&
+        /[A-Za-z0-9]/.test(value.charAt(match.index - 1) + value.charAt(match.index + whole.length))) {
+      continue
+    }
     if ((underline !== undefined || italic !== undefined) && !CJK.test(inner)) {
       continue
     }
@@ -205,6 +220,8 @@ export function toMdAst(
           : [text(delimiter), ...node.children, text(delimiter)]
       }
       case 'text':
+        // mdast has already removed escapes. Respect intentionally literal asterisks.
+        if (node.value.includes('*') && node.position && raw(node).includes('\\*')) return [node]
         return fixEmphasis(node.value)
       case 'inlineMath': {
         const source = raw(node)
